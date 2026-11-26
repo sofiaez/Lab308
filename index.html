@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小小神經科學家實驗室：大腦其實是兩個獨立器官拼起來的？！</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            ane: {
+              light: '#FFF7ED',
+              mid: '#FDBA74',
+              DEFAULT: '#F97316',
+              dark: '#C2410C',
+            },
+            pne: {
+              light: '#F0F9FF',
+              mid: '#7DD3FC',
+              DEFAULT: '#0284C7',
+              dark: '#0369A1',
+            },
+            sci: {
+              light: '#ECFDF5',
+              mid: '#6EE7B7',
+              DEFAULT: '#10B981',
+              dark: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 實驗室手札方格背景與基礎樣式 */
+    body {
+      background-color: #F8FAFC;
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+
+    /* 平滑進場動畫 */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-station {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+
+    /* 細胞微幅脈動動畫 */
+    @keyframes cellPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .cell-pulse {
+      animation: cellPulse 2.6s infinite ease-in-out;
+    }
+
+    /* 隱藏捲軸但保留橫向滑動（手機版工作站分頁列） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 科學家筆記展開平滑過渡 */
+    .sci-drawer {
+      transition: all 0.3s ease;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- 頂部訊息提示框 (Toast，取代 alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- 頂部固定導覽列：標題、徽章進度與六大工作站分頁 -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <!-- 第一列：實驗室名稱 + 全域雙層模式切換 + 科學徽章進度 -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 via-sky-500 to-emerald-500 flex items-center justify-center text-white text-2xl shadow-md shrink-0">
+            🧠
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                國小五年級科學探究特輯
+              </span>
+              <span class="text-xs font-mono text-slate-500 hidden sm:inline">Nature Neuroscience (2026.09.18)</span>
+            </div>
+            <h1 class="text-base sm:text-xl font-black text-slate-900 tracking-tight leading-tight">
+              小小神經科學家實驗室：大腦其實是兩個獨立器官拼起來的？！
+            </h1>
+          </div>
+        </div>
+
+        <!-- 右側控制區：一鍵展開所有科學家術語卡 + 徽章計數 -->
+        <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+          <button id="toggle-all-notes-btn" onclick="toggleAllScientistNotes()"
+            class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition flex items-center gap-1.5 shadow-xs active:scale-95">
+            <span>🔬</span>
+            <span id="toggle-all-notes-label">展開全部科學家筆記</span>
+          </button>
+
+          <div class="flex items-center gap-2 bg-amber-50 border-2 border-amber-300 px-3 py-1.5 rounded-2xl shadow-xs">
+            <span class="text-lg">🏅</span>
+            <div class="leading-tight">
+              <div class="text-[11px] font-bold text-amber-800">科學徽章</div>
+              <div class="text-sm font-black text-amber-950"><span id="badge-count">1</span> / 6 站</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 進度條 -->
+      <div class="w-full bg-slate-200 h-2 rounded-full mt-2.5 overflow-hidden">
+        <div id="global-progress-bar" class="bg-gradient-to-r from-orange-500 via-sky-500 to-emerald-500 h-full rounded-full transition-all duration-500" style="width: 16.6%;"></div>
+      </div>
+
+      <!-- 六大科學工作站分頁列 -->
+      <nav aria-label="科學工作站導覽" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3 pb-1">
+        <button onclick="switchStation(1)" id="tab-1" class="station-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 transition flex items-center gap-1.5 bg-slate-900 text-white border-slate-900 shadow-sm">
+          <span>🕵️</span> 第一站：文獻偵探室 <span id="check-1" class="text-emerald-400">✓</span>
+        </button>
+        <button onclick="switchStation(2)" id="tab-2" class="station-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 transition flex items-center gap-1.5 bg-white text-slate-700 border-slate-200 hover:border-slate-400">
+          <span>💡</span> 第二站：問題與假說 <span id="check-2" class="hidden text-emerald-500">✓</span>
+        </button>
+        <button onclick="switchStation(3)" id="tab-3" class="station-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 transition flex items-center gap-1.5 bg-white text-slate-700 border-slate-200 hover:border-slate-400">
+          <span>🧪</span> 第三站：虛擬生物實驗室 <span id="check-3" class="hidden text-emerald-500">✓</span>
+        </button>
+        <button onclick="switchStation(4)" id="tab-4" class="station-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 transition flex items-center gap-1.5 bg-white text-slate-700 border-slate-200 hover:border-slate-400">
+          <span>🧠</span> 第四站：知識生產與限制 <span id="check-4" class="hidden text-emerald-500">✓</span>
+        </button>
+        <button onclick="switchStation(5)" id="tab-5" class="station-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 transition flex items-center gap-1.5 bg-white text-slate-700 border-slate-200 hover:border-slate-400">
+          <span>🏥</span> 第五站：未來醫療任務 <span id="check-5" class="hidden text-emerald-500">✓</span>
+        </button>
+        <button onclick="switchStation(6)" id="tab-6" class="station-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 transition flex items-center gap-1.5 bg-white text-slate-700 border-slate-200 hover:border-slate-400">
+          <span>📚</span> 第六站：原文圖書館 <span id="check-6" class="hidden text-emerald-500">✓</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主內容工作區 -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-8">
+
+    <!-- 雙主角圖例橫幅 (隨時提醒五年級學生色彩密碼) -->
+    <div class="bg-white rounded-2xl border-2 border-slate-200 p-3.5 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-sm font-bold text-slate-700">
+        <span class="text-lg">🎨</span>
+        <span>實驗室色彩密碼（點擊各卡片上的「🔬 科學家筆記」可看原始基因與數據）：</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm font-bold">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-300">
+          <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+          前部神經外胚層 (aNE) → 前腦＋中腦
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-300">
+          <span class="w-3 h-3 rounded-full bg-sky-600"></span>
+          後部神經外胚層 (pNE) → 後腦（腦幹主體）
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+          已驗證的科學證據與數據
+        </span>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 第一站：文獻偵探室（查核事實與認識跨國團隊） -->
+    <!-- ===================================================================== -->
+    <section id="station-1" class="station-panel animate-station space-y-6">
+      <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="px-3 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-800">STATION 01 · 科學查核第一步</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">🕵️ 第一站：文獻偵探室 — 找出論文真身與跨國團隊</h2>
+          </div>
+          <button onclick="switchStation(2)" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition shadow-xs">
+            前往第二站：問題與假說 →
+          </button>
+        </div>
+        <p class="text-slate-600 text-base leading-relaxed">
+          真正的科學家在開始研究前，第一件事就是<strong>「核對資料來源是不是真的」</strong>！網路上常流傳吸引人眼球的科普新聞標題，但科學期刊裡的正式論文標題通常更精準、嚴謹。來當個小偵探，比對看看吧！
+        </p>
+
+        <!-- 互動式：新聞標題 vs. 論文真身對比器 -->
+        <div class="mt-6 bg-slate-50 rounded-2xl border-2 border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-lg font-black text-slate-800 flex items-center gap-2">
+              <span>🔍</span> 互動比對器：科普新聞標題 vs.《Nature Neuroscience》正式論文真身
+            </h3>
+            <div class="flex gap-2">
+              <button onclick="setTitleCompare('both')" id="btn-title-both" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">並排比對</button>
+              <button onclick="setTitleCompare('clues')" id="btn-title-clues" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">顯示偵探線索</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- 科普新聞標題卡 -->
+            <div class="bg-amber-50/70 rounded-2xl border-2 border-amber-300 p-4 sm:p-5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-900">📰 媒體科普轉述標題</span>
+                  <span class="text-xs font-bold text-amber-800">適合大眾快速看懂</span>
+                </div>
+                <p class="font-mono text-base sm:text-lg font-bold text-slate-900 bg-white p-3 rounded-xl border border-amber-200">
+                  "Human brain is two separate organs joined by evolution"
+                </p>
+                <p class="text-sm text-slate-700 mt-3 leading-relaxed">
+                  <strong>白話翻譯：</strong>「人類大腦是由演化拼接在一起的兩個獨立器官。」
+                </p>
+              </div>
+              <div class="title-clue hidden mt-3 p-3 rounded-xl bg-amber-100/80 text-xs text-amber-950 space-y-1">
+                <p><strong>🕵️ 偵探線索 1：</strong>這句話缺少英文冠詞（如 <em>The</em>），語氣像新聞大標題（例如 <em>Neuroscience News</em> 的報導標題），並不是學術論文的正式標題！</p>
+                <p><strong>🕵️ 偵探線索 2：</strong>它把複雜的胚胎細胞發現簡化成一句震撼的結論，方便大家一眼看懂。</p>
+              </div>
+            </div>
+
+            <!-- 正式期刊論文標題卡 -->
+            <div class="bg-emerald-50/70 rounded-2xl border-2 border-emerald-400 p-4 sm:p-5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-200 text-emerald-950">📜 頂尖期刊正式論文真身</span>
+                  <span class="text-xs font-mono font-bold text-emerald-800">2026 年 9 月 18 日發表</span>
+                </div>
+                <p class="font-mono text-base sm:text-lg font-bold text-slate-900 bg-white p-3 rounded-xl border border-emerald-300">
+                  "Two parallel neural ectoderm progenitors contribute to the developing brain"
+                </p>
+                <p class="text-sm text-slate-700 mt-3 leading-relaxed">
+                  <strong>白話翻譯：</strong>「兩條平行的神經外胚層祖細胞，共同建構了正在發育的大腦。」
+                </p>
+              </div>
+              <div class="title-clue hidden mt-3 p-3 rounded-xl bg-emerald-100/80 text-xs text-emerald-950 space-y-1">
+                <p><strong>🕵️ 偵探線索 3：</strong>期刊名稱為《<em>Nature Neuroscience</em>》（自然神經科學），正式發表日期為 <strong>2026 年 9 月 18 日</strong>。</p>
+                <p><strong>🕵️ 偵探線索 4：</strong>論文身份證號碼：DOI: <code class="font-mono bg-white px-1 rounded">10.1038/s41593-026-02433-7</code> ｜ PMID: <code class="font-mono bg-white px-1 rounded">42760324</code> ｜ 開放全文編號: <code class="font-mono bg-white px-1 rounded">PMC12236623</code>。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 可展開的完整書目檔案卡 -->
+          <div class="mt-4">
+            <button onclick="toggleSciNote('note-bib')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition inline-flex items-center gap-1.5">
+              <span>🔬 科學家筆記：查看完整論文書目與作者排序</span>
+              <span id="arrow-note-bib">▼</span>
+            </button>
+            <div id="note-bib" class="sci-drawer hidden mt-2 p-4 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-slate-700 space-y-1.5">
+              <p><strong>完整作者群：</strong>Rayyan T. Jokhai*、Carolyn E. Dundes*（共同第一作者）、Hadia S. Ahsan、Rachel S. Kang、Rachel E. A. Salomon-Shulman 等人；通訊作者為 <strong>Kyle M. Loh</strong>。</p>
+              <p><strong>發表期刊與日期：</strong><em>Nature Neuroscience</em>（2026 年 9 月 18 日正式刊登）。</p>
+              <p><strong>唯一識別碼：</strong>DOI: <span class="font-mono text-indigo-700">10.1038/s41593-026-02433-7</span> ｜ PubMed PMID: <span class="font-mono text-indigo-700">42760324</span> ｜ PubMed Central 開放取用預印本全文: <span class="font-mono text-indigo-700">PMC12236623</span>。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 跨國研究團隊互動地圖卡 -->
+        <div class="mt-8">
+          <h3 class="text-xl font-black text-slate-900 mb-2 flex items-center gap-2">
+            <span>🌍</span> 跨機構夢幻科學團隊（點擊卡片認識每位科學家的任務）
+          </h3>
+          <p class="text-sm text-slate-600 mb-4">這項大發現不是一個人完成的，而是由美國多所頂尖大學與海洋研究站聯手合作！</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- 團隊 1 -->
+            <div onclick="selectTeamCard(0)" id="team-card-0" class="cursor-pointer rounded-2xl border-2 border-orange-400 bg-orange-50/60 p-4 transition hover:shadow-md">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">🏛️</span>
+                <span class="text-xs font-black px-2 py-0.5 rounded-full bg-orange-200 text-orange-900">主導實驗室</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">史丹佛大學 Loh 實驗室</h4>
+              <p class="text-xs text-slate-600 mt-1">發育生物學系暨幹細胞生物學與再生醫學研究所</p>
+              <div class="mt-3 pt-2 border-t border-orange-200 text-xs text-slate-800 space-y-1">
+                <p><strong>共同第一作者：</strong>Rayyan T. Jokhai、Carolyn E. Dundes</p>
+                <p><strong>通訊作者：</strong>Kyle M. Loh</p>
+                <p class="text-orange-800 font-bold mt-1">任務：人類多能幹細胞定向分化與小鼠胚胎譜系追蹤。</p>
+              </div>
+            </div>
+
+            <!-- 團隊 2 -->
+            <div onclick="selectTeamCard(1)" id="team-card-1" class="cursor-pointer rounded-2xl border-2 border-sky-300 bg-sky-50/50 p-4 transition hover:shadow-md">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">🌊</span>
+                <span class="text-xs font-black px-2 py-0.5 rounded-full bg-sky-200 text-sky-900">海洋演化夥伴</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">史丹佛大學霍普金斯海洋站</h4>
+              <p class="text-xs text-slate-600 mt-1">Hopkins Marine Station</p>
+              <div class="mt-3 pt-2 border-t border-sky-200 text-xs text-slate-800 space-y-1">
+                <p><strong>合作主持人：</strong>Christopher J. Lowe 團隊</p>
+                <p class="text-sky-800 font-bold mt-1">任務：研究約 5.5 億年前與脊椎動物分家的半索動物「橡子蟲」神經系統演化。</p>
+              </div>
+            </div>
+
+            <!-- 團隊 3 -->
+            <div onclick="selectTeamCard(2)" id="team-card-2" class="cursor-pointer rounded-2xl border-2 border-emerald-300 bg-emerald-50/50 p-4 transition hover:shadow-md">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">🐣</span>
+                <span class="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">禽類胚胎夥伴</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">加州理工學院 (Caltech)</h4>
+              <p class="text-xs text-slate-600 mt-1">生物與生物工程學部</p>
+              <div class="mt-3 pt-2 border-t border-emerald-200 text-xs text-slate-800 space-y-1">
+                <p><strong>合作主持人：</strong>Marianne E. Bronner 團隊</p>
+                <p class="text-emerald-800 font-bold mt-1">任務：提供鳥類（雞）早期原腸胚與神經外胚層發育比對實驗。</p>
+              </div>
+            </div>
+
+            <!-- 團隊 4 -->
+            <div onclick="selectTeamCard(3)" id="team-card-3" class="cursor-pointer rounded-2xl border-2 border-purple-300 bg-purple-50/50 p-4 transition hover:shadow-md">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">🔬</span>
+                <span class="text-xs font-black px-2 py-0.5 rounded-full bg-purple-200 text-purple-900">技術與基因體支援</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">UCSF 與霍華休斯醫學研究所</h4>
+              <p class="text-xs text-slate-600 mt-1">加州大學舊金山分校 & HHMI</p>
+              <div class="mt-3 pt-2 border-t border-purple-200 text-xs text-slate-800 space-y-1">
+                <p><strong>核心貢獻：</strong>跨機構技術協作</p>
+                <p class="text-purple-800 font-bold mt-1">任務：支援高解析度單細胞基因體學、表觀遺傳與靈長類比較分析。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 四大跨領域學科拼圖 -->
+        <div class="mt-8">
+          <h3 class="text-xl font-black text-slate-900 mb-2 flex items-center gap-2">
+            <span>🧩</span> 四大跨領域學科拼圖（點擊每塊拼圖看看它解決什麼問題）
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div onclick="flipDiscipline(this)" class="cursor-pointer rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white p-5 shadow-sm hover:scale-[1.02] transition">
+              <div class="text-3xl mb-2">🌱</div>
+              <h4 class="font-black text-lg">1. 發育生物學</h4>
+              <p class="font-mono text-xs text-orange-100 mb-2">Developmental Biology</p>
+              <p class="text-sm text-white/95 leading-relaxed">
+                像追蹤小種子怎麼長成大樹一樣，解析胚胎在「原腸胚形成期（gastrulation）」神經外胚層的早期譜系分歧。
+              </p>
+            </div>
+
+            <div onclick="flipDiscipline(this)" class="cursor-pointer rounded-2xl bg-gradient-to-br from-sky-600 to-cyan-500 text-white p-5 shadow-sm hover:scale-[1.02] transition">
+              <div class="text-3xl mb-2">🧫</div>
+              <h4 class="font-black text-lg">2. 幹細胞與再生醫學</h4>
+              <p class="font-mono text-xs text-sky-100 mb-2">Stem Cell & Regenerative Medicine</p>
+              <p class="text-sm text-white/95 leading-relaxed">
+                在培養皿裡用「人類多能幹細胞（hPSCs）」按精準配方，親手養出人類後腦運動神經元！
+              </p>
+            </div>
+
+            <div onclick="flipDiscipline(this)" class="cursor-pointer rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-500 text-white p-5 shadow-sm hover:scale-[1.02] transition">
+              <div class="text-3xl mb-2">🦕</div>
+              <h4 class="font-black text-lg">3. 演化發育生物學</h4>
+              <p class="font-mono text-xs text-emerald-100 mb-2">Evo-Devo</p>
+              <p class="text-sm text-white/95 leading-relaxed">
+                搭上時光機跨越 <strong>5.5 億年</strong>演化尺度，比對人類與遠古無脊椎動物的神經系統起源。
+              </p>
+            </div>
+
+            <div onclick="flipDiscipline(this)" class="cursor-pointer rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white p-5 shadow-sm hover:scale-[1.02] transition">
+              <div class="text-3xl mb-2">🧬</div>
+              <h4 class="font-black text-lg">4. 表觀遺傳與單細胞基因體學</h4>
+              <p class="font-mono text-xs text-indigo-100 mb-2">Epigenomics & Single-Cell Genomics</p>
+              <p class="text-sm text-white/95 leading-relaxed">
+                一顆一顆細胞檢查誰開了燈（scRNA-seq）以及哪本基因密碼書被上鎖（ATAC-seq），解碼細胞命運鎖定機制！
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 第二站：問題與假說（打破舊課本迷思與三大瓶頸） -->
+    <!-- ===================================================================== -->
+    <section id="station-2" class="station-panel hidden animate-station space-y-6">
+      <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900">STATION 02 · 提出關鍵科學問題</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">💡 第二站：打破舊課本迷思與三大研究瓶頸</h2>
+          </div>
+          <button onclick="switchStation(3)" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition shadow-xs">
+            前往第三站：親手做實驗 →
+          </button>
+        </div>
+
+        <!-- 互動切換：舊課本模型 vs 2026 新發現模型 -->
+        <div class="bg-slate-50 rounded-2xl border-2 border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h3 class="text-lg font-black text-slate-900">🔄 切換大腦發育模型：比較「過去數十年教科書」與「2026 新發現」</h3>
+            <div class="inline-flex rounded-xl bg-slate-200 p-1">
+              <button onclick="toggleBrainModel('old')" id="btn-model-old" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition">
+                📖 舊課本模型（單一起源）
+              </button>
+              <button onclick="toggleBrainModel('new')" id="btn-model-new" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                🚀 2026 新發現（雙軌平行）
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- SVG 動態圖解 -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col items-center justify-center min-h-[290px]">
+              <svg id="brain-model-svg" viewBox="0 0 600 280" class="w-full max-w-xl h-auto">
+                <!-- 動態由 JS 渲染 -->
+              </svg>
+            </div>
+
+            <!-- 文字解說與核心提問 -->
+            <div class="lg:col-span-5 space-y-4">
+              <div id="model-explanation-box" class="p-4 rounded-2xl bg-white border-2 border-slate-300 space-y-2">
+                <!-- 由 JS 動態更新 -->
+              </div>
+
+              <div class="p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-300">
+                <h4 class="font-black text-indigo-950 text-sm flex items-center gap-1.5">
+                  <span>❓</span> 科學家的核心提問（Hypothesis）
+                </h4>
+                <p class="text-sm text-indigo-900 mt-1.5 leading-relaxed">
+                  <strong>前腦</strong>（掌管思考、記憶與意識）與<strong>後腦</strong>（橋腦、延腦、小腦等腦幹主體，掌管呼吸、心跳、吞咽與面部肌肉控制）功能和結構差異這麼大——<br/>
+                  <span class="underline decoration-indigo-500 decoration-2 font-bold">大腦究竟是由「單一共同祖細胞」慢慢變出來的，還是從一開始就由「兩群各自獨立受限的祖細胞」平行建構而成？</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 既有研究成果與三大瓶頸解密卡 -->
+        <div class="mt-8">
+          <h3 class="text-xl font-black text-slate-900 mb-2 flex items-center gap-2">
+            <span>🚧</span> 為什麼以前科學家一直卡關？點擊解鎖「三大研究瓶頸與障礙」
+          </h3>
+          <p class="text-sm text-slate-600 mb-4">雖然過去幹細胞領域已經能穩定養出人類「前腦」與「中腦」神經元，但卻在下面三個關卡遇到大麻煩：</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- 瓶頸 1 -->
+            <div onclick="unlockBottleneck(1)" id="bottleneck-1" class="cursor-pointer rounded-2xl border-2 border-slate-300 bg-slate-50 p-5 transition hover:border-amber-400">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-800">瓶頸 1 · 倫理與樣本限制</span>
+                <span id="lock-icon-1" class="text-xl">🔒</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">人類早期胚胎無法直接觀察</h4>
+              <p class="text-sm text-slate-600 mt-2">
+                受限於人類早期胚胎的<strong>倫理規範</strong>，科學家無法直接追蹤人類胚胎在<strong>受精後第 2–3 週</strong>（原腸胚形成期）細胞是如何動態遷移與分家的。
+              </p>
+            </div>
+
+            <!-- 瓶頸 2 -->
+            <div onclick="unlockBottleneck(2)" id="bottleneck-2" class="cursor-pointer rounded-2xl border-2 border-slate-300 bg-slate-50 p-5 transition hover:border-amber-400">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-800">瓶頸 2 · 體外培養嚴重失衡</span>
+                <span id="lock-icon-2" class="text-xl">🔒</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">養得出前腦，卻養不出功能性後腦！</h4>
+              <p class="text-sm text-slate-600 mt-2">
+                過去的體外幹細胞誘導實驗雖然能穩定做出人類「前腦」與「中腦」神經元，但針對維持呼吸、心跳與吞咽的<strong>「後腦」特定運動神經元</strong>，體外誘導效率極低且極難成熟。
+              </p>
+            </div>
+
+            <!-- 瓶頸 3 -->
+            <div onclick="unlockBottleneck(3)" id="bottleneck-3" class="cursor-pointer rounded-2xl border-2 border-slate-300 bg-slate-50 p-5 transition hover:border-amber-400">
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-800">瓶頸 3 · 錯誤的起點假設</span>
+                <span id="lock-icon-3" class="text-xl">🔒</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">走錯路還想硬轉彎！</h4>
+              <p class="text-sm text-slate-600 mt-2">
+                過去科學家誤以為前後腦共用同一個早期神經幹細胞階段，於是先讓幹細胞走上<strong>「前部預設路徑」</strong>，再強行加入後部化訊號，結果當然失敗，無法產生真正具功能的人類後腦神經元！
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 第三站：虛擬生物實驗室（五大核心實驗與數據分析） -->
+    <!-- ===================================================================== -->
+    <section id="station-3" class="station-panel hidden animate-station space-y-6">
+      <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="px-3 py-1 rounded-full text-xs font-black bg-sky-100 text-sky-900">STATION 03 · 動手做五大核心實驗</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">🧪 第三站：虛擬生物實驗室 — 四大互動實驗台</h2>
+          </div>
+          <button onclick="switchStation(4)" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition shadow-xs">
+            前往第四站：整理知識與限制 →
+          </button>
+        </div>
+
+        <!-- 四大實驗台子分頁按鈕 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-6">
+          <button onclick="switchBench('A')" id="bench-btn-A" class="bench-btn p-3 rounded-2xl border-2 border-orange-500 bg-orange-50 text-left transition">
+            <div class="text-xs font-black text-orange-700">實驗台 A</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">🧫 幹細胞命運調配機</div>
+            <div class="text-[11px] text-slate-600">hPSCs Day 1 → Day 4</div>
+          </button>
+
+          <button onclick="switchBench('B')" id="bench-btn-B" class="bench-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-400 text-left transition">
+            <div class="text-xs font-black text-indigo-700">實驗台 B</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">🔐 命運挑戰 & ATAC-seq</div>
+            <div class="text-[11px] text-slate-600">共培養與基因出廠鎖定</div>
+          </button>
+
+          <button onclick="switchBench('C')" id="bench-btn-C" class="bench-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-400 text-left transition">
+            <div class="text-xs font-black text-sky-700">實驗台 C</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">🐭 小鼠追蹤 & ⚡膜片鉗</div>
+            <div class="text-[11px] text-slate-600">E7.0→E18.5 & 動作電位</div>
+          </button>
+
+          <button onclick="switchBench('D')" id="bench-btn-D" class="bench-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-400 text-left transition">
+            <div class="text-xs font-black text-emerald-700">實驗台 D</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5">⏳ 5.5 億年演化時光機</div>
+            <div class="text-[11px] text-slate-600">水母・橡子蟲到人類</div>
+          </button>
+        </div>
+
+        <!-- ==================== 實驗台 A：幹細胞命運調配機 ==================== -->
+        <div id="bench-panel-A" class="bench-panel space-y-6">
+          <div class="bg-slate-50 rounded-2xl border-2 border-slate-200 p-4 sm:p-6">
+            <h3 class="text-lg font-black text-slate-900 mb-1">🧫 實驗台 A：無血清幹細胞培養皿（Day 1 → Day 2 → Day 4）</h3>
+            <p class="text-sm text-slate-600 mb-4">
+              科學家在<strong>無血清、成分完全明確</strong>的培養皿中，第 1 天先將人類多能幹細胞（hPSCs）誘導成「定型外胚層」。現在請你點擊選擇第 1→2 天的訊號配方，觀察細胞會變成哪一條平行祖細胞！
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <!-- 控制按鈕區 -->
+              <div class="lg:col-span-6 space-y-4">
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+                  <div class="text-xs font-black text-slate-500 uppercase">步驟 1：選擇 Day 1 → Day 2 訊號分子配方</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button onclick="runStemRecipe('ane')" id="recipe-ane-btn"
+                      class="p-3 rounded-xl border-2 border-orange-500 bg-orange-50 text-left transition hover:shadow-sm">
+                      <div class="text-xs font-black text-orange-800">配方 1（預設路徑）</div>
+                      <div class="text-sm font-bold text-slate-900 mt-1">抑制 BMP + TGF-β + WNT</div>
+                      <div class="text-[11px] text-slate-600 mt-1">不加 FGF 與視黃酸</div>
+                    </button>
+
+                    <button onclick="runStemRecipe('pne')" id="recipe-pne-btn"
+                      class="p-3 rounded-xl border-2 border-slate-300 bg-white hover:border-sky-500 text-left transition hover:shadow-sm">
+                      <div class="text-xs font-black text-sky-800">配方 2（後部協同路徑）</div>
+                      <div class="text-sm font-bold text-slate-900 mt-1">抑制 BMP+TGF-β+WNT<br/><span class="text-sky-700">+ 協同激活 FGF + 視黃酸(RA)</span></div>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 步驟 2：Day 2 -> Day 4 下游分化 -->
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+                  <div class="text-xs font-black text-slate-500 uppercase">步驟 2：選擇 Day 2 → Day 4 下游培育方向</div>
+                  <div id="day4-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- 由 JS 根據 aNE 或 pNE 動態生成 -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- 培養皿視覺模擬器 -->
+              <div class="lg:col-span-6 bg-white rounded-2xl border-2 border-slate-300 p-5 flex flex-col items-center text-center">
+                <div class="text-xs font-mono font-bold text-slate-500 mb-2" id="dish-stage-label">培養皿狀態：Day 2 前部神經外胚層 (aNE)</div>
+                <!-- 圓形培養皿 SVG -->
+                <div class="relative w-52 h-52 sm:w-60 sm:h-60 rounded-full border-8 border-slate-200 bg-gradient-to-b from-slate-50 to-slate-100 shadow-inner flex items-center justify-center overflow-hidden">
+                  <svg id="petri-dish-svg" viewBox="0 0 200 200" class="w-full h-full">
+                    <!-- 動態細胞群 -->
+                  </svg>
+                </div>
+                <div id="dish-result-card" class="mt-4 w-full p-3.5 rounded-xl bg-orange-50 border border-orange-300 text-left">
+                  <!-- 由 JS 動態更新結果 -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 完整科學機制比較表（100% 保留原文所有分子標記與結構） -->
+          <div class="bg-white rounded-2xl border-2 border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+              <h4 class="font-black text-sm sm:text-base">📊 科學家核心對照表：前部神經外胚層 (aNE) vs. 後部神經外胚層 (pNE)</h4>
+              <span class="text-xs font-mono text-slate-300">完整數據零遺漏</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-100 border-b-2 border-slate-300">
+                    <th class="p-3 font-black text-slate-800 w-1/5">比較維度</th>
+                    <th class="p-3 font-black text-orange-800 bg-orange-50/70 w-2/5">前部神經外胚層（aNE）</th>
+                    <th class="p-3 font-black text-sky-800 bg-sky-50/70 w-2/5">後部神經外胚層（pNE）</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <tr>
+                    <td class="p-3 font-bold text-slate-800">特異性分子標記</td>
+                    <td class="p-3 font-mono font-bold text-orange-900 bg-orange-50/30">Sox2+ Otx2+ Gbx2-</td>
+                    <td class="p-3 font-mono font-bold text-sky-900 bg-sky-50/30">Sox2+ Gbx2+ Otx2low</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-bold text-slate-800">體外誘導訊號組合<br/><span class="text-xs font-normal text-slate-500">(Day 1 → Day 2)</span></td>
+                    <td class="p-3 text-slate-700 bg-orange-50/30">抑制 <strong>BMP + TGF-β + WNT</strong>（預設路徑）</td>
+                    <td class="p-3 text-slate-700 bg-sky-50/30">抑制 <strong>BMP + TGF-β + WNT</strong>，<span class="text-sky-800 font-bold">同時協同激活 FGF + 視黃酸（RA）</span></td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-bold text-slate-800">染色質開放區富集因子<br/><span class="text-xs font-normal text-slate-500">(ATAC-seq)</span></td>
+                    <td class="p-3 text-slate-700 bg-orange-50/30"><code class="font-mono font-bold text-orange-800">OTX2</code> 調控元件開放，後部基因區域關閉</td>
+                    <td class="p-3 text-slate-700 bg-sky-50/30"><code class="font-mono font-bold text-sky-800">HOX</code>、<code class="font-mono font-bold text-sky-800">HNF1B</code>、<code class="font-mono font-bold text-sky-800">MAFB</code> 及 FGF/RA 反應元件開放，前腦區域鎖死</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-bold text-slate-800">下游分化潛能<br/><span class="text-xs font-normal text-slate-500">(Day 2 → Day 4)</span></td>
+                    <td class="p-3 text-slate-700 bg-orange-50/30">依 WNT 濃度分叉為 <code class="font-mono font-bold">FOXG1+ SIX3+</code> <strong>前腦</strong>，或 <code class="font-mono font-bold">EN1+</code> <strong>中腦</strong></td>
+                    <td class="p-3 text-slate-700 bg-sky-50/30">結合 FGF 與 WNT 激活，分化為 <code class="font-mono font-bold">MAFB+ HNF1B+ HOXA3+</code> <strong>後腦（r5/r6）</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-bold text-slate-800">最終解剖結構歸屬</td>
+                    <td class="p-3 font-black text-orange-900 bg-orange-50/30">前腦（大腦皮質等）與中腦</td>
+                    <td class="p-3 font-black text-sky-900 bg-sky-50/30">後腦（橋腦、延腦、小腦等腦幹主體）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 實驗台 B：命運挑戰與共培養 + ATAC-seq ==================== -->
+        <div id="bench-panel-B" class="bench-panel hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 左側：交叉挑戰與共培養實驗 -->
+            <div class="bg-slate-50 rounded-2xl border-2 border-slate-200 p-5 space-y-4">
+              <h3 class="text-lg font-black text-slate-900">⚔️ 實驗台 B1：交叉挑戰與共培養測試</h3>
+              <p class="text-sm text-slate-600">
+                如果把第 2 天已經分好家的細胞，硬丟進對方的培養基，甚至把它們混在一起「共培養（Coculture）」以排除<strong>群體效應（community effect）</strong>，它們會不會受鄰居影響而「變心」呢？點擊按鈕測試！
+              </p>
+
+              <div class="space-y-2">
+                <button onclick="runChallengeTest('a2p')" class="w-full p-3 rounded-xl bg-white hover:bg-orange-50 border-2 border-orange-300 text-left text-xs sm:text-sm font-bold text-slate-800 transition flex items-center justify-between">
+                  <span>🧪 測試 1：把 Day 2 前部祖細胞 (aNE) 丟進「後腦培養基」</span>
+                  <span class="text-orange-600">執行 →</span>
+                </button>
+                <button onclick="runChallengeTest('p2a')" class="w-full p-3 rounded-xl bg-white hover:bg-sky-50 border-2 border-sky-300 text-left text-xs sm:text-sm font-bold text-slate-800 transition flex items-center justify-between">
+                  <span>🧪 測試 2：把 Day 2 後部祖細胞 (pNE) 丟進「前腦/中腦培養基」</span>
+                  <span class="text-sky-600">執行 →</span>
+                </button>
+                <button onclick="runChallengeTest('coculture')" class="w-full p-3 rounded-xl bg-white hover:bg-emerald-50 border-2 border-emerald-400 text-left text-xs sm:text-sm font-bold text-slate-800 transition flex items-center justify-between">
+                  <span>✨ 測試 3：發光標記 pNE + 未標記 aNE 混合「共培養 (Coculture)」</span>
+                  <span class="text-emerald-700">執行 →</span>
+                </button>
+              </div>
+
+              <div id="challenge-result-box" class="p-4 rounded-2xl bg-white border-2 border-slate-300 text-sm text-slate-700 space-y-2">
+                <div class="font-black text-slate-900">👈 請點擊上方任一測試按鈕觀察顯微鏡結果！</div>
+                <p class="text-xs text-slate-500">科學家透過這三項嚴格的「命運承諾與共培養測試（Commitment & Coculture Assays）」，驗證細胞是否已經不可逆地鎖定命運。</p>
+              </div>
+            </div>
+
+            <!-- 右側：ATAC-seq 基因鎖掃描儀 -->
+            <div class="bg-slate-900 text-white rounded-2xl border-2 border-slate-700 p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-emerald-400">🔐 實驗台 B2：ATAC-seq 染色質「出廠鎖定」掃描儀</h3>
+                <span class="text-xs font-mono bg-slate-800 px-2 py-1 rounded text-slate-300">Day 2 Epigenome</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-300">
+                為什麼它們死也不變心？科學家用 <strong>ATAC-seq（染色質可及性分析）</strong>掃描全基因組，發現第 2 天時細胞就把不需要的基因說明書「上大鎖」了！切換查看兩種細胞的 DNA 鎖定狀態：
+              </p>
+
+              <div class="flex gap-2">
+                <button onclick="scanAtacSeq('ane')" id="atac-btn-ane" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-orange-500 text-white">
+                  掃描 aNE (前部祖細胞)
+                </button>
+                <button onclick="scanAtacSeq('pne')" id="atac-btn-pne" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 text-slate-300 hover:bg-slate-700">
+                  掃描 pNE (後部祖細胞)
+                </button>
+              </div>
+
+              <!-- 染色質軌道視覺化 -->
+              <div id="atac-tracks-box" class="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                <!-- 由 JS 動態產生 -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 實驗台 C：小鼠胚胎時光追蹤器 & 膜片鉗電生理 ==================== -->
+        <div id="bench-panel-C" class="bench-panel hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 左側：小鼠胚胎體內譜系追蹤 (7 cols) -->
+            <div class="lg:col-span-7 bg-slate-50 rounded-2xl border-2 border-slate-200 p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-lg font-black text-slate-900">🐭 實驗台 C1：小鼠胚胎時光追蹤器 (E7.0 → E18.5)</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-100 text-sky-900">In Vivo Lineage Tracing</span>
+              </div>
+
+              <p class="text-xs sm:text-sm text-slate-600">
+                在真實動物體內也一樣嗎？科學家在小鼠原腸胚期（<strong>E7.0 或 E7.5</strong>）注射短效藥物 <strong>4OHT（標記視窗約 12 小時）</strong>，替 <code class="font-mono font-bold text-sky-800">Gbx2+</code> 後部祖細胞塗上螢光標記，一路追蹤到出生前（<strong>E18.5</strong>）！拖曳下方時間軸：
+              </p>
+
+              <!-- 時間軸滑桿 -->
+              <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                <div class="flex justify-between text-xs font-mono font-bold text-slate-600">
+                  <span>E7.0/E7.5 (注射4OHT)</span>
+                  <span>E8.5</span>
+                  <span>E9.5</span>
+                  <span>E11.5</span>
+                  <span>E18.5 (發育成熟)</span>
+                </div>
+                <input type="range" id="mouse-stage-slider" min="0" max="4" value="0" oninput="updateMouseStage(this.value)"
+                  class="w-full accent-sky-600 cursor-pointer h-2 bg-slate-200 rounded-lg" />
+                <div id="mouse-stage-info" class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm text-slate-800">
+                  <!-- 由 JS 更新 -->
+                </div>
+              </div>
+
+              <!-- Confetti 單細胞克隆統計卡 -->
+              <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                  <div class="text-xs font-black text-emerald-800">🎨 五彩紙屑單細胞克隆追蹤 (Sox2-CreER; Confetti)</div>
+                  <p class="text-xs sm:text-sm text-slate-700 mt-1">
+                    科學家用低劑量稀疏標記單一神經外胚層細胞的家族後代，結果發現：
+                  </p>
+                </div>
+                <div class="shrink-0 bg-white px-4 py-2.5 rounded-2xl border-2 border-emerald-400 text-center">
+                  <div class="text-2xl sm:text-3xl font-black text-emerald-700">~96%</div>
+                  <div class="text-[11px] font-bold text-slate-600">克隆僅單獨歸屬<br/>前/中腦 或 後腦一側</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右側：膜片鉗電生理示波器 (5 cols) -->
+            <div class="lg:col-span-5 bg-slate-900 text-white rounded-2xl border-2 border-slate-700 p-5 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-lg font-black text-cyan-400">⚡ 實驗台 C2：膜片鉗電生理示波器</h3>
+                  <span class="text-xs font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700">Patch-Clamp</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  沿着後部路徑培育出的人類<strong>後腦菱腦節 r5/r6 運動神經元</strong>（表現 <code class="font-mono text-cyan-300">MAFB+ HNF1B+ HOXA3+</code>，掌管面部與吞咽肌肉），真的會發電傳遞訊號嗎？點擊按鈕用微電極刺激它！
+                </p>
+              </div>
+
+              <!-- 示波器 Canvas 容器 -->
+              <div class="relative w-full h-44 bg-slate-950 rounded-xl border-2 border-cyan-800 overflow-hidden">
+                <canvas id="oscilloscope-canvas" class="w-full h-full block"></canvas>
+                <div class="absolute top-2 left-2.5 text-[10px] font-mono text-cyan-400">
+                  CH1: hPSC-derived Hindbrain r5/r6 Motor Neuron (mV)
+                </div>
+                <div id="spike-badge" class="hidden absolute top-2 right-2.5 px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-black">
+                  ⚡ 誘發動作電位！+30 mV
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <button onclick="triggerActionPotential()"
+                  class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-slate-950 font-black text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                  <span>⚡</span> 施加電流刺激（觸發動作電位 Action Potentials）
+                </button>
+                <p class="text-[11px] text-slate-400 text-center">
+                  體外首度證實：這些人類後腦運動神經元不僅有自發性微弱放電，還能產生強烈的誘發性動作電位！
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 實驗台 D：5.5 億年演化時光機 ==================== -->
+        <div id="bench-panel-D" class="bench-panel hidden space-y-6">
+          <div class="bg-slate-50 rounded-2xl border-2 border-slate-200 p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-black text-slate-900">⏳ 實驗台 D：跨越 5.5 億年演化時光機（跨物種基因體比對）</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                  點擊下方七種生物，觀察古老的 <code class="font-mono font-bold text-orange-700">Otx2</code>（前部）與 <code class="font-mono font-bold text-sky-700">Gbx2</code>（後部）互斥分區如何跨越數億年，最後被演化「拼進同一個頭骨」裡！
+                </p>
+              </div>
+            </div>
+
+            <!-- 物種選擇按鈕列 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+              <button onclick="selectSpecies(0)" id="sp-btn-0" class="sp-btn p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-center transition">
+                <div class="text-2xl">🪼</div>
+                <div class="text-xs font-black text-slate-900 mt-1">水母</div>
+                <div class="text-[10px] text-slate-500">6–7 億年前分家</div>
+              </button>
+              <button onclick="selectSpecies(1)" id="sp-btn-1" class="sp-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-center transition">
+                <div class="text-2xl">🪱</div>
+                <div class="text-xs font-black text-slate-900 mt-1">橡子蟲</div>
+                <div class="text-[10px] text-slate-500">5.5 億年前分家</div>
+              </button>
+              <button onclick="selectSpecies(2)" id="sp-btn-2" class="sp-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-center transition">
+                <div class="text-2xl">🐟</div>
+                <div class="text-xs font-black text-slate-900 mt-1">斑馬魚</div>
+                <div class="text-[10px] text-slate-500">硬骨魚類脊椎動物</div>
+              </button>
+              <button onclick="selectSpecies(3)" id="sp-btn-3" class="sp-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-center transition">
+                <div class="text-2xl">🐣</div>
+                <div class="text-xs font-black text-slate-900 mt-1">雞胚胎</div>
+                <div class="text-[10px] text-slate-500">鳥類脊椎動物</div>
+              </button>
+              <button onclick="selectSpecies(4)" id="sp-btn-4" class="sp-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-center transition">
+                <div class="text-2xl">🐭</div>
+                <div class="text-xs font-black text-slate-900 mt-1">小鼠</div>
+                <div class="text-[10px] text-slate-500">哺乳類模式動物</div>
+              </button>
+              <button onclick="selectSpecies(5)" id="sp-btn-5" class="sp-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-center transition">
+                <div class="text-2xl">🐒</div>
+                <div class="text-xs font-black text-slate-900 mt-1">獼猴</div>
+                <div class="text-[10px] text-slate-500">非人靈長類</div>
+              </button>
+              <button onclick="selectSpecies(6)" id="sp-btn-6" class="sp-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-center transition">
+                <div class="text-2xl">🧒</div>
+                <div class="text-xs font-black text-slate-900 mt-1">人類</div>
+                <div class="text-[10px] text-slate-500">結構合一・起源雙軌</div>
+              </button>
+            </div>
+
+            <!-- 物種演化解析展示卡 -->
+            <div id="species-detail-card" class="bg-white rounded-2xl border-2 border-emerald-300 p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <!-- 由 JS 動態填入 -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 第四站：知識生產工作台（論證結論與誠實反思研究限制） -->
+    <!-- ===================================================================== -->
+    <section id="station-4" class="station-panel hidden animate-station space-y-6">
+      <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900">STATION 04 · 生產科學知識與誠實反思</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">🧠 第四站：把數據變成結論，並誠實寫下研究限制</h2>
+          </div>
+          <button onclick="switchStation(5)" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition shadow-xs">
+            前往第五站：未來醫療任務 →
+          </button>
+        </div>
+
+        <!-- 互動式：證據配對產生三大論證結論 -->
+        <div class="bg-slate-50 rounded-2xl border-2 border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-black text-slate-900">🧩 知識生產挑戰：為三大論證結論選配正確的實驗數據！</h3>
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+              已完成配對：<span id="conclusion-match-count">0</span> / 3
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- 結論 1 -->
+            <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 flex flex-col justify-between space-y-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-orange-100 text-orange-800">論證結論 1</span>
+                <h4 class="font-black text-slate-900 text-base mt-2">體內譜系嚴格隔離，絕不混雜</h4>
+                <p class="text-xs text-slate-600 mt-1">前腦/中腦與後腦在胚胎極早期就各自鎖定命運，彼此不會跨界。</p>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 block mb-1">請選擇支持此結論的關鍵證據：</label>
+                <select id="match-select-1" onchange="checkConclusionMatch(1)" class="w-full p-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold bg-slate-50 focus:border-emerald-500 outline-none">
+                  <option value="">-- 點擊選擇實驗數據 --</option>
+                  <option value="wrong1">膜片鉗測到 r5/r6 運動神經元產生動作電位</option>
+                  <option value="correct">小鼠 Gbx2 追蹤至 E18.5 侷限後腦，且 Confetti 單細胞克隆約 96% 單側歸屬</option>
+                  <option value="wrong2">水母與橡子蟲體內都有 Otx2 與 Gbx2 基因</option>
+                </select>
+                <div id="match-feedback-1" class="mt-2 text-xs font-bold hidden"></div>
+              </div>
+            </div>
+
+            <!-- 結論 2 -->
+            <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 flex flex-col justify-between space-y-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-sky-100 text-sky-800">論證結論 2</span>
+                <h4 class="font-black text-slate-900 text-base mt-2">首度在體外養出功能性人類後腦運動神經元</h4>
+                <p class="text-xs text-slate-600 mt-1">只要走對「BMP/TGF-β/WNT 抑制 + FGF + RA」獨立路徑，就能養出會發電的人類後腦細胞。</p>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 block mb-1">請選擇支持此結論的關鍵證據：</label>
+                <select id="match-select-2" onchange="checkConclusionMatch(2)" class="w-full p-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold bg-slate-50 focus:border-emerald-500 outline-none">
+                  <option value="">-- 點擊選擇實驗數據 --</option>
+                  <option value="wrong1">Confetti 追蹤顯示約 96% 克隆只在一側</option>
+                  <option value="correct">免疫螢光表現 MAFB/HNF1B/HOXA3 (r5/r6)，且膜片鉗記錄到自發與誘發動作電位</option>
+                  <option value="wrong2">5.5 億年前沒有留下軟組織化石</option>
+                </select>
+                <div id="match-feedback-2" class="mt-2 text-xs font-bold hidden"></div>
+              </div>
+            </div>
+
+            <!-- 結論 3 -->
+            <div class="bg-white rounded-2xl border-2 border-slate-200 p-4 flex flex-col justify-between space-y-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">論證結論 3</span>
+                <h4 class="font-black text-slate-900 text-base mt-2">大腦是「結構合一、起源雙軌」的演化複合器官</h4>
+                <p class="text-xs text-slate-600 mt-1">脊椎動物大腦並非單一結構放大，而是演化把兩個獨立古老神經系統拼接在同一個顱腔裡。</p>
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-500 block mb-1">請選擇支持此結論的關鍵證據：</label>
+                <select id="match-select-3" onchange="checkConclusionMatch(3)" class="w-full p-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold bg-slate-50 focus:border-emerald-500 outline-none">
+                  <option value="">-- 點擊選擇實驗數據 --</option>
+                  <option value="correct">互斥的 Otx2 與 Gbx2 分區從水母、橡子蟲(5.5億年前)、斑馬魚、雞、小鼠、獼猴到人類高度保守</option>
+                  <option value="wrong1">Day 1 先誘導出定型外胚層</option>
+                  <option value="wrong2">過去幹細胞領域只能做出前腦與中腦</option>
+                </select>
+                <div id="match-feedback-3" class="mt-2 text-xs font-bold hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 專屬小小神經科學家知識生產認證卡 -->
+          <div id="scientist-cert-box" class="mt-4 p-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border-2 border-emerald-400">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="text-xs font-black text-emerald-800">🎓 知識生產認證台（完成上方 3 題配對即可簽發專屬證書！）</div>
+                <h4 class="text-lg font-black text-slate-900">生成你的「小小神經科學家研究報告卡」</h4>
+                <p class="text-xs text-slate-600">輸入你的名字或研究代號，把你歸納出的核心科學知識複製保存下來！</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                <input type="text" id="student-name-input" placeholder="輸入你的名字（例如：王小明）"
+                  class="px-3.5 py-2 rounded-xl border-2 border-emerald-300 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600 flex-1 md:w-52" />
+                <button onclick="generateCertificate()"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-xs transition">
+                  簽發認證卡 ✨
+                </button>
+              </div>
+            </div>
+            <div id="cert-output" class="hidden mt-4 p-4 rounded-xl bg-white border-2 border-emerald-500 shadow-sm space-y-2">
+              <!-- 動態生成認證卡內容 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 科學家的誠實反思：研究限制 (Limitations) -->
+        <div class="mt-8">
+          <h3 class="text-xl font-black text-slate-900 mb-2 flex items-center gap-2">
+            <span>🪞</span> 科學家的誠實反思：這篇論文有哪些「研究限制 (Limitations)」？
+          </h3>
+          <p class="text-sm text-slate-600 mb-4">
+            優秀的科學家不會吹牛說自己「什麼都解決了」，而會在論文裡誠實寫出目前證據的邊界！點擊下方兩張卡片看看研究團隊指出的兩大限制：
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-5 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-950">限制 1 · 體外轉化條件的邊界</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">未來若用「極端基因改造」，有沒有可能強制轉變？</h4>
+              <p class="text-sm text-slate-700 leading-relaxed">
+                在目前實驗室測試的體外培養訊號條件下，前部（aNE）與後部神經外胚層（pNE）呈現嚴格的譜系鎖定、互不轉化；但論文在討論中審慎指出，<strong>形式上仍不能完全排除</strong>未來若科學家採用<strong>極端的基因重編程（extreme genetic reprogramming）或特殊人工介入手段</strong>，兩者是否有可能發生跨譜系轉分化。
+              </p>
+            </div>
+
+            <div class="rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-5 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-200 text-amber-950">限制 2 · 演化推演的間接性</span>
+              </div>
+              <h4 class="font-black text-slate-900 text-base">5.5 億年前的大腦軟組織無法變成化石！</h4>
+              <p class="text-sm text-slate-700 leading-relaxed">
+                遠古祖先（5.5 億年前）柔軟的神經與大腦組織無法留存化石，因此「兩個獨立神經器官經演化合併在同一個顱腔」的假說，是基於現存物種（如<strong>橡子蟲、水母與脊椎動物</strong>）的比較胚胎學與基因調控網絡（<code class="font-mono">Otx2</code> / <code class="font-mono">Gbx2</code>）高度同源性所做的嚴謹推演，而非直接的化石證據。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 第五站：未來醫療任務中心（將知識應用於真實世界） -->
+    <!-- ===================================================================== -->
+    <section id="station-5" class="station-panel hidden animate-station space-y-6">
+      <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-900">STATION 05 · 科學知識改變世界</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">🏥 第五站：未來醫療任務中心 — 用雙軌大腦知識拯救病患！</h2>
+          </div>
+          <button onclick="switchStation(6)" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition shadow-xs">
+            前往第六站：原文圖書館 →
+          </button>
+        </div>
+        <p class="text-slate-600 text-sm sm:text-base mb-6">
+          現在你已經掌握了「前腦/中腦」與「後腦」是兩條平行祖細胞建構出來的秘密！請運用這個新知識，協助醫師解決以下<strong>三大真實臨床醫療任務</strong>：
+        </p>
+
+        <div class="space-y-5">
+          <!-- 醫療任務 1：ALS 與 SMA -->
+          <div class="rounded-2xl border-2 border-sky-300 bg-sky-50/40 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-black bg-sky-200 text-sky-950">醫療任務 01 · 漸凍症 (ALS) 與脊髓性肌肉萎縮症 (SMA)</span>
+              <span id="mission-status-1" class="text-xs font-black text-slate-500">狀態：待解決</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900">🫁 拯救漸凍症 (ALS) 與 SMA 患者的「吞咽與自主呼吸能力」</h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              <strong>臨床難題：</strong>許多漸凍症（ALS）與脊髓性肌肉萎縮症（SMA）患者，常因為<strong>後腦運動神經元</strong>退化，導致喪失吞咽與自主呼吸能力（進而引發致命的吸入性肺炎）。過去藥物研發一直卡關，因為我們沒有活體人類後腦運動神經元可以試藥。你會怎麼做？
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+              <button onclick="solveMission(1, 'wrong1')" class="p-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-left text-xs font-bold text-slate-700 transition">
+                A. 用傳統方法先養出前腦神經元，再加一點後部訊號硬轉過去
+              </button>
+              <button onclick="solveMission(1, 'correct')" class="p-3 rounded-xl bg-white hover:bg-sky-100 border-2 border-sky-400 text-left text-xs font-bold text-sky-950 transition">
+                B. 走獨立「後部神經外胚層 (pNE)」路徑，培育功能性人類後腦 r5/r6 運動神經元進行新藥篩選
+              </button>
+              <button onclick="solveMission(1, 'wrong2')" class="p-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-left text-xs font-bold text-slate-700 transition">
+                C. 只研究水母的 Otx2 基因，不需要人類幹細胞模型
+              </button>
+            </div>
+            <div id="mission-feedback-1" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-medium"></div>
+          </div>
+
+          <!-- 醫療任務 2：DIPG 兒童腦幹腫瘤 -->
+          <div class="rounded-2xl border-2 border-indigo-300 bg-indigo-50/40 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-black bg-indigo-200 text-indigo-950">醫療任務 02 · 兒童致命腦幹腫瘤 (DIPG)</span>
+              <span id="mission-status-2" class="text-xs font-black text-slate-500">狀態：待解決</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900">🎗️ 對抗好發於橋腦的「瀰漫性內生性橋腦神經膠質瘤 (DIPG)」</h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              <strong>臨床難題：</strong>DIPG 是一種好發於兒童「橋腦（Pons，屬於後腦的一部分）」的致命腦幹腫瘤。為了找出癌細胞失控的原因並開發標靶藥物，科學家需要最精準的「健康細胞對照組」。應該用哪一種細胞當對照？
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+              <button onclick="solveMission(2, 'correct')" class="p-3 rounded-xl bg-white hover:bg-indigo-100 border-2 border-indigo-400 text-left text-xs font-bold text-indigo-950 transition">
+                A. 依循後部神經外胚層 (pNE) 路徑培育出的後腦／橋腦發育起源細胞作為精準對照
+              </button>
+              <button onclick="solveMission(2, 'wrong1')" class="p-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-left text-xs font-bold text-slate-700 transition">
+                B. 用大腦皮質（前腦 FOXG1+）細胞當對照，因為大腦細胞都一樣
+              </button>
+              <button onclick="solveMission(2, 'wrong2')" class="p-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-left text-xs font-bold text-slate-700 transition">
+                C. 直接用皮膚細胞當作橋腦腫瘤的發育起源對照
+              </button>
+            </div>
+            <div id="mission-feedback-2" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-medium"></div>
+          </div>
+
+          <!-- 醫療任務 3：帕金森氏症與細胞移植純化 -->
+          <div class="rounded-2xl border-2 border-orange-300 bg-orange-50/40 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-black bg-orange-200 text-orange-950">醫療任務 03 · 再生醫學細胞移植治療</span>
+              <span id="mission-status-3" class="text-xs font-black text-slate-500">狀態：待解決</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900">🧬 帕金森氏症（中腦多巴胺神經元）與腦幹/脊髓損傷細胞移植</h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              <strong>臨床難題：</strong>在再生醫學中，醫師希望將幹細胞培育的特定腦區神經元移植到病患體內（例如為帕金森氏症患者移植<strong>中腦多巴胺神經元</strong>，或治療腦幹/脊髓損傷）。如果培養皿裡混雜了走錯軌道的「異位腦區細胞」，移植後可能產生危險副作用！這項研究如何幫助確保移植安全？
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+              <button onclick="solveMission(3, 'wrong1')" class="p-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-left text-xs font-bold text-slate-700 transition">
+                A. 把所有種類的腦細胞混在一起移植，讓身體自己挑選
+              </button>
+              <button onclick="solveMission(3, 'wrong2')" class="p-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-left text-xs font-bold text-slate-700 transition">
+                B. 移植前不需要檢查分子標記，只要細胞活著就好
+              </button>
+              <button onclick="solveMission(3, 'correct')" class="p-3 rounded-xl bg-white hover:bg-orange-100 border-2 border-orange-400 text-left text-xs font-bold text-orange-950 transition">
+                C. 從 Day 1→2 源頭精準控制訊號配方（如走 aNE 路徑純化 EN1+ 中腦細胞），徹底排除異位腦區細胞污染
+              </button>
+            </div>
+            <div id="mission-feedback-3" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-medium"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 第六站：延伸閱讀與原始文獻圖書館（References & Further Reading） -->
+    <!-- ===================================================================== -->
+    <section id="station-6" class="station-panel hidden animate-station space-y-6">
+      <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="px-3 py-1 rounded-full text-xs font-black bg-purple-100 text-purple-900">STATION 06 · 原始文獻與深度閱讀</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">📚 第六站：延伸閱讀與原始文獻圖書館</h2>
+          </div>
+          <button onclick="copyCitation()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shadow-xs flex items-center gap-1.5">
+            <span>📋</span> 一鍵複製標準學術引用格式
+          </button>
+        </div>
+
+        <p class="text-slate-600 text-sm sm:text-base mb-6">
+          恭喜你完成了六大科學家工作站！下面整理了這篇 2026 年《<em>Nature Neuroscience</em>》論文的<strong>所有原始文獻資料庫連結</strong>與<strong>史丹佛大學官方報導</strong>，你可以點擊直接開啟閱讀原文或分享給老師與同學！
+        </p>
+
+        <!-- 標準書目引用框 -->
+        <div class="p-4 rounded-2xl bg-slate-900 text-slate-100 font-mono text-xs sm:text-sm mb-6 leading-relaxed">
+          <div class="text-emerald-400 font-bold mb-1">// 標準學術引用書目 (Citation)</div>
+          <p id="citation-text">
+            Jokhai, R. T.*, Dundes, C. E.*, Ahsan, H. S., Kang, R. S., Salomon-Shulman, R. E. A., Lowe, C. J., Bronner, M. E., &amp; Loh, K. M. (2026, September 18). Two parallel neural ectoderm progenitors contribute to the developing brain. <em>Nature Neuroscience</em>. https://doi.org/10.1038/s41593-026-02433-7 (PMID: 42760324; PMCID: PMC12236623)
+          </p>
+        </div>
+
+        <!-- 7 大文獻與報導卡片網格 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 1. Nature Neuroscience -->
+          <div class="rounded-2xl border-2 border-emerald-400 bg-emerald-50/40 p-5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-200 text-emerald-950">1. 期刊官方論文頁面</span>
+                <span class="text-xs font-mono text-slate-500">DOI: 10.1038/s41593-026-02433-7</span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base">Nature Neuroscience 官方論文頁面</h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1.5">
+                <strong>五年級閱讀導覽：</strong>這是《自然神經科學》期刊的正式出版網頁，包含論文摘要、作者名單、發表日期（2026 年 9 月 18 日）與正式圖表索引。
+              </p>
+            </div>
+            <a href="https://www.nature.com/articles/s41593-026-02433-7" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+              <span>前往 Nature Neuroscience 原文頁面</span>
+              <span>↗</span>
+            </a>
+          </div>
+
+          <!-- 2. PubMed -->
+          <div class="rounded-2xl border-2 border-sky-300 bg-sky-50/40 p-5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-sky-200 text-sky-950">2. 美國國家醫學圖書館索引</span>
+                <span class="text-xs font-mono text-slate-500">PMID: 42760324</span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base">PubMed 文獻索引頁</h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1.5">
+                <strong>五年級閱讀導覽：</strong>全球生物醫學科學家每天必查的 PubMed 資料庫，收錄了本篇論文的完整摘要、關鍵字分類與相關論文推薦。
+              </p>
+            </div>
+            <a href="https://pubmed.ncbi.nlm.nih.gov/42760324/" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition">
+              <span>前往 PubMed 文獻索引頁</span>
+              <span>↗</span>
+            </a>
+          </div>
+
+          <!-- 3. PMC 開放全文 -->
+          <div class="rounded-2xl border-2 border-indigo-400 bg-indigo-50/40 p-5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-indigo-200 text-indigo-950">3. 免費開放取用完整全文！</span>
+                <span class="text-xs font-mono text-slate-500">PMC12236623</span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base">PubMed Central (PMC12236623) 開放取用預印本全文</h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1.5">
+                <strong>五年級閱讀導覽：</strong>不用付費就能免費閱讀整篇論文！裡面包含所有實驗步驟（Methods）、小鼠胚胎追蹤數據與補充圖表。
+              </p>
+            </div>
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12236623/" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+              <span>免費閱讀 PMC12236623 完整論文</span>
+              <span>↗</span>
+            </a>
+          </div>
+
+          <!-- 4. Stanford Medicine -->
+          <div class="rounded-2xl border-2 border-orange-300 bg-orange-50/40 p-5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-orange-200 text-orange-950">4. 史丹佛醫學院官方新聞稿</span>
+                <span class="text-xs font-mono text-slate-500">Stanford Medicine</span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base">Human brain is two separate organs, Stanford Medicine-led research finds</h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1.5">
+                <strong>五年級閱讀導覽：</strong>由史丹佛醫學院官方撰寫的精采介紹，包含 Kyle Loh 教授與第一作者群的訪談，解釋這項發現如何改寫醫學教科書。
+              </p>
+            </div>
+            <a href="https://med.stanford.edu/news/all-news/2026/09/two-separate-brains.html" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold transition">
+              <span>閱讀 Stanford Medicine 官方新聞稿</span>
+              <span>↗</span>
+            </a>
+          </div>
+
+          <!-- 5. Stanford Report -->
+          <div class="rounded-2xl border-2 border-slate-300 bg-slate-50 p-5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-200 text-slate-800">5. 史丹佛大學校刊專題</span>
+                <span class="text-xs font-mono text-slate-500">Stanford Report</span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base">The human brain is two separate organs, study finds</h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1.5">
+                <strong>五年級閱讀導覽：</strong>史丹佛大學校園新聞專題報導，用生動的故事方式介紹研究團隊如何從海洋橡子蟲一路研究到人類大腦。
+              </p>
+            </div>
+            <a href="https://news.stanford.edu/stories/2026/09/human-brain-two-separate-organs" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold transition">
+              <span>閱讀 Stanford Report 專題報導</span>
+              <span>↗</span>
+            </a>
+          </div>
+
+          <!-- 6. Neuroscience News -->
+          <div class="rounded-2xl border-2 border-slate-300 bg-slate-50 p-5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-200 text-slate-800">6. 國際神經科學科普報導</span>
+                <span class="text-xs font-mono text-slate-500">Neuroscience News</span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base">The Brain Is Two Separate Organs Joined by Evolution</h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1.5">
+                <strong>五年級閱讀導覽：</strong>這就是一開始大家在網路上看到的熱門科普報導標題出處！適合搭配第一站的偵探比對一起閱讀。
+              </p>
+            </div>
+            <a href="https://neurosciencenews.com/brain-separate-organs-evolution-31219/" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold transition">
+              <span>閱讀 Neuroscience News 科普報導</span>
+              <span>↗</span>
+            </a>
+          </div>
+
+          <!-- 7. ScienceDaily -->
+          <div class="md:col-span-2 rounded-2xl border-2 border-slate-300 bg-slate-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-200 text-slate-800">7. ScienceDaily 科學摘要</span>
+                <span class="text-xs font-mono text-slate-500">ScienceDaily</span>
+              </div>
+              <h3 class="font-black text-slate-900 text-base">Stanford scientists discover the human brain may actually be two separate organs</h3>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1">
+                <strong>五年級閱讀導覽：</strong>重點條列式科學新聞摘要，快速複習這項研究對未來漸凍症（ALS）與再生醫學的重大幫助。
+              </p>
+            </div>
+            <a href="https://www.sciencedaily.com/releases/2026/09/260920222352.htm" target="_blank" rel="noopener noreferrer"
+              class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold transition">
+              <span>閱讀 ScienceDaily 摘要</span>
+              <span>↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="max-w-7xl mx-auto px-4 py-8 text-center text-xs text-slate-500 space-y-1">
+    <p class="font-bold text-slate-600">🧠 小小神經科學家實驗室 · 互動式科學探究教材</p>
+    <p>資料完整改編自 Jokhai &amp; Dundes et al., <em>Nature Neuroscience</em> (2026年9月18日), DOI: 10.1038/s41593-026-02433-7</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 互動邏輯腳本 (JavaScript) -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. 全域狀態管理與導覽切換
+    // =========================================================================
+    const visitedStations = new Set([1]);
+    let allNotesExpanded = false;
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        warn: 'bg-amber-600 text-white border-amber-400'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border-2 shadow-lg text-xs sm:text-sm font-bold transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function switchStation(stationNum) {
+      // 隱藏所有工作站
+      document.querySelectorAll('.station-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+      // 重設所有分頁按鈕樣式
+      document.querySelectorAll('.station-tab').forEach(tab => {
+        tab.classList.remove('bg-slate-900', 'text-white', 'border-slate-900', 'shadow-sm');
+        tab.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+      });
+
+      // 顯示目標工作站
+      const targetPanel = document.getElementById(`station-${stationNum}`);
+      const targetTab = document.getElementById(`tab-${stationNum}`);
+      if (targetPanel && targetTab) {
+        targetPanel.classList.remove('hidden');
+        targetTab.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
+        targetTab.classList.add('bg-slate-900', 'text-white', 'border-slate-900', 'shadow-sm');
+      }
+
+      // 更新徽章與進度條
+      if (!visitedStations.has(stationNum)) {
+        visitedStations.add(stationNum);
+        const checkEl = document.getElementById(`check-${stationNum}`);
+        if (checkEl) checkEl.classList.remove('hidden');
+        document.getElementById('badge-count').textContent = visitedStations.size;
+        const pct = (visitedStations.size / 6) * 100;
+        document.getElementById('global-progress-bar').style.width = `${pct}%`;
+        showToast(`🏅 獲得第 ${stationNum} 站探索徽章！（目前 ${visitedStations.size}/6 站）`, 'success');
+      }
+
+      // 若切換到第 3 站，確保示波器 Canvas 尺寸正確
+      if (stationNum === 3) {
+        resizeOscilloscope();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 單一科學家筆記抽屜開關
+    function toggleSciNote(id) {
+      const el = document.getElementById(id);
+      const arrow = document.getElementById(`arrow-${id}`);
+      if (!el) return;
+      const isHidden = el.classList.contains('hidden');
+      if (isHidden) {
+        el.classList.remove('hidden');
+        if (arrow) arrow.textContent = '▲';
+      } else {
+        el.classList.add('hidden');
+        if (arrow) arrow.textContent = '▼';
+      }
+    }
+
+    // 全域一鍵展開/收合所有科學家筆記
+    function toggleAllScientistNotes() {
+      allNotesExpanded = !allNotesExpanded;
+      const drawers = document.querySelectorAll('.sci-drawer');
+      drawers.forEach(d => {
+        if (allNotesExpanded) {
+          d.classList.remove('hidden');
+        } else {
+          d.classList.add('hidden');
+        }
+      });
+      const label = document.getElementById('toggle-all-notes-label');
+      label.textContent = allNotesExpanded ? '收合全部科學家筆記' : '展開全部科學家筆記';
+      showToast(allNotesExpanded ? '🔬 已展開全部科學家原始術語筆記！' : '📖 已切換為五年級精簡閱讀模式', 'info');
+    }
+
+    // =========================================================================
+    // 2. 第一站互動：標題比對器與團隊卡片
+    // =========================================================================
+    function setTitleCompare(mode) {
+      const clues = document.querySelectorAll('.title-clue');
+      const btnBoth = document.getElementById('btn-title-both');
+      const btnClues = document.getElementById('btn-title-clues');
+
+      if (mode === 'clues') {
+        clues.forEach(c => c.classList.remove('hidden'));
+        btnClues.classList.add('bg-indigo-600', 'text-white');
+        btnClues.classList.remove('bg-white', 'text-slate-700');
+        btnBoth.classList.remove('bg-indigo-600', 'text-white');
+        btnBoth.classList.add('bg-white', 'text-slate-700');
+        showToast('🕵️ 已顯示 4 條文獻偵探查核線索！', 'info');
+      } else {
+        clues.forEach(c => c.classList.add('hidden'));
+        btnBoth.classList.add('bg-indigo-600', 'text-white');
+        btnBoth.classList.remove('bg-white', 'text-slate-700');
+        btnClues.classList.remove('bg-indigo-600', 'text-white');
+        btnClues.classList.add('bg-white', 'text-slate-700');
+      }
+    }
+
+    function selectTeamCard(idx) {
+      const names = [
+        '史丹佛大學 Loh 實驗室（Kyle M. Loh, Rayyan T. Jokhai, Carolyn E. Dundes）',
+        '史丹佛大學霍普金斯海洋站（Christopher J. Lowe 團隊）',
+        '加州理工學院（Marianne E. Bronner 團隊）',
+        'UCSF 與霍華休斯醫學研究所（HHMI）'
+      ];
+      showToast(`🌍 已檢視研究團隊：${names[idx]}`, 'info');
+    }
+
+    function flipDiscipline(el) {
+      el.classList.add('ring-4', 'ring-amber-300');
+      setTimeout(() => el.classList.remove('ring-4', 'ring-amber-300'), 600);
+    }
+
+    // =========================================================================
+    // 3. 第二站互動：舊課本 vs 2026 新發現模型 SVG 切換與瓶頸解鎖
+    // =========================================================================
+    function toggleBrainModel(type) {
+      const btnOld = document.getElementById('btn-model-old');
+      const btnNew = document.getElementById('btn-model-new');
+      const svg = document.getElementById('brain-model-svg');
+      const expBox = document.getElementById('model-explanation-box');
+
+      if (type === 'old') {
+        btnOld.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition';
+        btnNew.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+
+        svg.innerHTML = `
+          <rect x="20" y="15" width="560" height="250" rx="18" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+          <text x="300" y="45" text-anchor="middle" font-size="15" font-weight="900" fill="#334155">📖 舊課本假說：單一群均質神經外胚層祖細胞</text>
+          
+          <!-- 單一起點 -->
+          <circle cx="110" cy="145" r="42" fill="#E2E8F0" stroke="#64748B" stroke-width="3"/>
+          <text x="110" y="140" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">單一群均質</text>
+          <text x="110" y="158" text-anchor="middle" font-size="11" fill="#475569">神經外胚層</text>
+
+          <!-- 單一神經管 -->
+          <path d="M 160 145 L 235 145" stroke="#64748B" stroke-width="4" marker-end="url(#arrowGray)"/>
+          <rect x="245" y="115" width="120" height="60" rx="14" fill="#CBD5E1" stroke="#475569" stroke-width="2.5"/>
+          <text x="305" y="142" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">同一條神經管</text>
+          <text x="305" y="160" text-anchor="middle" font-size="10" fill="#334155">(Neural Tube)</text>
+
+          <!-- 分叉出去 -->
+          <path d="M 375 130 L 440 90" stroke="#64748B" stroke-width="3"/>
+          <path d="M 375 145 L 440 145" stroke="#64748B" stroke-width="3"/>
+          <path d="M 375 160 L 440 200" stroke="#64748B" stroke-width="3"/>
+
+          <rect x="445" y="68" width="110" height="36" rx="10" fill="#E2E8F0" stroke="#64748B"/>
+          <text x="500" y="91" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">前腦</text>
+
+          <rect x="445" y="127" width="110" height="36" rx="10" fill="#E2E8F0" stroke="#64748B"/>
+          <text x="500" y="150" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">中腦</text>
+
+          <rect x="445" y="186" width="110" height="36" rx="10" fill="#E2E8F0" stroke="#64748B"/>
+          <text x="500" y="209" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">後腦</text>
+        `;
+
+        expBox.className = 'p-4 rounded-2xl bg-white border-2 border-slate-300 space-y-2';
+        expBox.innerHTML = `
+          <div class="text-xs font-black text-slate-500">過去數十年教科書的說法</div>
+          <h4 class="font-black text-slate-900 text-base">「先變成同一種神經幹細胞，再慢慢分家」</h4>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            舊課本以為大腦最初是由<strong>單一群長得一模一樣的「神經外胚層祖細胞」</strong>組成，先捲成一條均質的神經管，之後才依照前後位置慢慢分化出前腦、中腦與後腦。
+          </p>
+        `;
+      } else {
+        btnNew.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-xs transition';
+        btnOld.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+
+        svg.innerHTML = `
+          <rect x="20" y="15" width="560" height="250" rx="18" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+          <text x="300" y="42" text-anchor="middle" font-size="15" font-weight="900" fill="#0F172A">🚀 2026 新發現：兩條平行祖細胞各自獨立建構！</text>
+
+          <!-- 上軌道：aNE -->
+          <rect x="45" y="65" width="175" height="68" rx="16" fill="#FFEDD5" stroke="#F97316" stroke-width="3"/>
+          <text x="132" y="92" text-anchor="middle" font-size="13" font-weight="900" fill="#9A3412">前部神經外胚層 (aNE)</text>
+          <text x="132" y="112" text-anchor="middle" font-size="11" font-family="monospace" font-weight="bold" fill="#C2410C">Sox2+ Otx2+ Gbx2-</text>
+
+          <path d="M 225 99 L 295 99" stroke="#F97316" stroke-width="4"/>
+          <polygon points="295,93 308,99 295,105" fill="#F97316"/>
+
+          <rect x="315" y="65" width="235" height="68" rx="16" fill="#F97316"/>
+          <text x="432" y="93" text-anchor="middle" font-size="13" font-weight="900" fill="#FFFFFF">前腦（認知・意識）＋ 中腦</text>
+          <text x="432" y="113" text-anchor="middle" font-size="11" fill="#FFEDD5">大腦皮質等（FOXG1+ / EN1+）</text>
+
+          <!-- 隔離線 -->
+          <line x1="45" y1="148" x2="550" y2="148" stroke="#94A3B8" stroke-width="2" stroke-dasharray="6,6"/>
+          <text x="300" y="144" text-anchor="middle" font-size="10" font-weight="bold" fill="#64748B">🔒 嚴格譜系隔離（互不轉化）</text>
+
+          <!-- 下軌道：pNE -->
+          <rect x="45" y="165" width="175" height="72" rx="16" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+          <text x="132" y="193" text-anchor="middle" font-size="13" font-weight="900" fill="#075985">後部神經外胚層 (pNE)</text>
+          <text x="132" y="213" text-anchor="middle" font-size="11" font-family="monospace" font-weight="bold" fill="#0369A1">Sox2+ Gbx2+ Otx2low</text>
+
+          <path d="M 225 201 L 295 201" stroke="#0284C7" stroke-width="4"/>
+          <polygon points="295,195 308,201 295,207" fill="#0284C7"/>
+
+          <rect x="315" y="165" width="235" height="72" rx="16" fill="#0284C7"/>
+          <text x="432" y="193" text-anchor="middle" font-size="13" font-weight="900" fill="#FFFFFF">後腦（橋腦・延腦・小腦）</text>
+          <text x="432" y="213" text-anchor="middle" font-size="11" fill="#E0F2FE">腦幹主體：掌管呼吸・心跳・吞咽・面部肌肉</text>
+        `;
+
+        expBox.className = 'p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-400 space-y-2';
+        expBox.innerHTML = `
+          <div class="text-xs font-black text-emerald-800">2026 年《Nature Neuroscience》突破發現</div>
+          <h4 class="font-black text-slate-900 text-base">「出生就分好兩隊，各自獨立蓋房子！」</h4>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            在胚胎極早期（原腸胚形成期），就同時出現兩群平行的祖細胞：<strong>aNE</strong> 專門負責建造<strong>前腦與中腦</strong>；<strong>pNE</strong> 則專門建造掌管呼吸、心跳、吞咽與面部肌肉的<strong>後腦（橋腦、延腦、小腦等腦幹主體）</strong>！
+          </p>
+        `;
+      }
+    }
+
+    function unlockBottleneck(num) {
+      const card = document.getElementById(`bottleneck-${num}`);
+      const icon = document.getElementById(`lock-icon-${num}`);
+      card.classList.remove('border-slate-300', 'bg-slate-50');
+      card.classList.add('border-emerald-400', 'bg-emerald-50/60');
+      icon.textContent = '🔓';
+      showToast(`🔓 已解鎖研究瓶頸 ${num}！去第三站看看科學家怎麼破解它！`, 'success');
+    }
+
+    // =========================================================================
+    // 4. 第三站互動：四大實驗台切換與模擬
+    // =========================================================================
+    function switchBench(benchId) {
+      document.querySelectorAll('.bench-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.bench-btn').forEach(b => {
+        b.classList.remove('border-orange-500', 'bg-orange-50', 'border-indigo-500', 'bg-indigo-50', 'border-sky-500', 'bg-sky-50', 'border-emerald-500', 'bg-emerald-50');
+        b.classList.add('border-slate-200', 'bg-white');
+      });
+
+      const activePanel = document.getElementById(`bench-panel-${benchId}`);
+      const activeBtn = document.getElementById(`bench-btn-${benchId}`);
+      activePanel.classList.remove('hidden');
+
+      const themeMap = {
+        A: ['border-orange-500', 'bg-orange-50'],
+        B: ['border-indigo-500', 'bg-indigo-50'],
+        C: ['border-sky-500', 'bg-sky-50'],
+        D: ['border-emerald-500', 'bg-emerald-50'],
+      };
+      activeBtn.classList.remove('border-slate-200', 'bg-white');
+      activeBtn.classList.add(...themeMap[benchId]);
+
+      if (benchId === 'C') {
+        setTimeout(resizeOscilloscope, 50);
+      }
+    }
+
+    // --- 實驗台 A：幹細胞命運調配機 ---
+    let currentStemTrack = 'ane';
+
+    function runStemRecipe(track) {
+      currentStemTrack = track;
+      const btnAne = document.getElementById('recipe-ane-btn');
+      const btnPne = document.getElementById('recipe-pne-btn');
+      const day4Box = document.getElementById('day4-options');
+
+      if (track === 'ane') {
+        btnAne.className = 'p-3 rounded-xl border-2 border-orange-500 bg-orange-50 text-left transition shadow-xs';
+        btnPne.className = 'p-3 rounded-xl border-2 border-slate-300 bg-white hover:border-sky-500 text-left transition';
+
+        day4Box.innerHTML = `
+          <button onclick="runDay4('forebrain')" class="p-3 rounded-xl border-2 border-orange-400 bg-orange-50 hover:bg-orange-100 text-left transition">
+            <div class="text-xs font-black text-orange-800">低 WNT 訊號</div>
+            <div class="text-sm font-bold text-slate-900 mt-0.5">分化為「前腦」</div>
+            <div class="text-[11px] font-mono text-orange-900 mt-0.5">FOXG1+ SIX3+</div>
+          </button>
+          <button onclick="runDay4('midbrain')" class="p-3 rounded-xl border-2 border-amber-400 bg-amber-50 hover:bg-amber-100 text-left transition">
+            <div class="text-xs font-black text-amber-800">適度 WNT 訊號</div>
+            <div class="text-sm font-bold text-slate-900 mt-0.5">分化為「中腦」</div>
+            <div class="text-[11px] font-mono text-amber-900 mt-0.5">EN1+</div>
+          </button>
+        `;
+        renderPetriDish('ane_day2');
+      } else {
+        btnPne.className = 'p-3 rounded-xl border-2 border-sky-600 bg-sky-50 text-left transition shadow-xs';
+        btnAne.className = 'p-3 rounded-xl border-2 border-slate-300 bg-white hover:border-orange-500 text-left transition';
+
+        day4Box.innerHTML = `
+          <button onclick="runDay4('hindbrain')" class="sm:col-span-2 p-3 rounded-xl border-2 border-sky-500 bg-sky-50 hover:bg-sky-100 text-left transition">
+            <div class="text-xs font-black text-sky-800">結合 FGF + WNT 激活</div>
+            <div class="text-sm font-bold text-slate-900 mt-0.5">分化為「後腦菱腦節 r5 / r6」運動神經元前驅細胞</div>
+            <div class="text-[11px] font-mono text-sky-900 mt-0.5">MAFB+ HNF1B+ HOXA3+</div>
+          </button>
+        `;
+        renderPetriDish('pne_day2');
+      }
+    }
+
+    function runDay4(subtype) {
+      renderPetriDish(subtype);
+    }
+
+    function renderPetriDish(state) {
+      const svg = document.getElementById('petri-dish-svg');
+      const label = document.getElementById('dish-stage-label');
+      const card = document.getElementById('dish-result-card');
+
+      const configs = {
+        ane_day2: {
+          color: '#F97316',
+          stroke: '#C2410C',
+          stage: 'Day 2：前部神經外胚層 (aNE)',
+          boxClass: 'mt-4 w-full p-3.5 rounded-xl bg-orange-50 border border-orange-300 text-left',
+          title: '🟠 培養出「前部神經外胚層 (aNE)」',
+          markers: 'Sox2+ Otx2+ Gbx2-',
+          desc: '在抑制 BMP + TGF-β + WNT 的預設路徑下，細胞亮起前部標記 Otx2，準備建造前腦與中腦！請接著點擊左側「步驟 2」繼續培育到 Day 4。'
+        },
+        pne_day2: {
+          color: '#0284C7',
+          stroke: '#0369A1',
+          stage: 'Day 2：後部神經外胚層 (pNE)',
+          boxClass: 'mt-4 w-full p-3.5 rounded-xl bg-sky-50 border border-sky-300 text-left',
+          title: '🔵 培養出「後部神經外胚層 (pNE)」',
+          markers: 'Sox2+ Gbx2+ Otx2low',
+          desc: '加入 FGF + 視黃酸 (RA) 協同激活後，細胞走上完全平行的後部軌道！請接著點擊左側「步驟 2」培育到 Day 4。'
+        },
+        forebrain: {
+          color: '#EA580C',
+          stroke: '#9A3412',
+          stage: 'Day 4：人類前腦祖細胞 (Forebrain)',
+          boxClass: 'mt-4 w-full p-3.5 rounded-xl bg-orange-100 border-2 border-orange-400 text-left',
+          title: '🧠 Day 4 成功分化：前腦祖細胞（大腦皮質等）',
+          markers: 'FOXG1+ SIX3+',
+          desc: '低 WNT 濃度引導 aNE 成為掌管思考、語言與意識的「前腦」細胞！'
+        },
+        midbrain: {
+          color: '#D97706',
+          stroke: '#92400E',
+          stage: 'Day 4：人類中腦祖細胞 (Midbrain)',
+          boxClass: 'mt-4 w-full p-3.5 rounded-xl bg-amber-100 border-2 border-amber-400 text-left',
+          title: '⚡ Day 4 成功分化：中腦祖細胞',
+          markers: 'EN1+',
+          desc: '適度 WNT 濃度引導 aNE 分叉成為「中腦」細胞（未來可產生多巴胺神經元）！'
+        },
+        hindbrain: {
+          color: '#0369A1',
+          stroke: '#0C4A6E',
+          stage: 'Day 4：人類後腦菱腦節 r5/r6 祖細胞',
+          boxClass: 'mt-4 w-full p-3.5 rounded-xl bg-sky-100 border-2 border-sky-500 text-left',
+          title: '🫁 Day 4 成功分化：後腦 r5/r6（橋腦・延腦・小腦）',
+          markers: 'MAFB+ HNF1B+ HOXA3+',
+          desc: '突破過去數十年瓶頸！結合 FGF 與 WNT 激活，成功養出掌管呼吸、心跳、吞咽與面部肌肉的後腦運動神經元前驅細胞！'
+        }
+      };
+
+      const cfg = configs[state];
+      label.textContent = cfg.stage;
+      card.className = cfg.boxClass;
+      card.innerHTML = `
+        <div class="font-black text-slate-900 text-sm">${cfg.title}</div>
+        <div class="text-xs font-mono font-bold text-slate-700 mt-1">分子標記：${cfg.markers}</div>
+        <p class="text-xs text-slate-700 mt-1 leading-relaxed">${cfg.desc}</p>
+      `;
+
+      // 生成 18 顆漂亮的細胞圓球
+      const coords = [
+        [100, 100], [70, 80], [130, 80], [70, 125], [130, 125],
+        [100, 62], [100, 142], [52, 102], [148, 102],
+        [78, 52], [122, 52], [52, 72], [148, 72],
+        [52, 132], [148, 132], [78, 152], [122, 152], [100, 36]
+      ];
+      svg.innerHTML = coords.map(([cx, cy], i) => `
+        <g class="cell-pulse" style="animation-delay: ${(i % 5) * 0.25}s">
+          <circle cx="${cx}" cy="${cy}" r="11" fill="${cfg.color}" fill-opacity="0.88" stroke="${cfg.stroke}" stroke-width="1.5"/>
+          <circle cx="${cx - 2}" cy="${cy - 2}" r="3.5" fill="#FFFFFF" fill-opacity="0.65"/>
+        </g>
+      `).join('');
+    }
+
+    // --- 實驗台 B：命運挑戰與 ATAC-seq ---
+    function runChallengeTest(mode) {
+      const box = document.getElementById('challenge-result-box');
+      if (mode === 'a2p') {
+        box.className = 'p-4 rounded-2xl bg-orange-50 border-2 border-orange-400 text-sm space-y-1.5';
+        box.innerHTML = `
+          <div class="font-black text-orange-900">❌ 轉換失敗！aNE 依然堅持做「前腦/中腦」！</div>
+          <p class="text-xs sm:text-sm text-slate-700">
+            即使把第 2 天的 <code class="font-mono font-bold">Sox2+ Otx2+ Gbx2-</code> 前部祖細胞放進充滿 FGF + RA + WNT 的後腦培養基，它們<strong>完全不會變成後腦細胞</strong>！這也解釋了為什麼過去科學家走錯起點會失敗。
+          </p>
+        `;
+      } else if (mode === 'p2a') {
+        box.className = 'p-4 rounded-2xl bg-sky-50 border-2 border-sky-400 text-sm space-y-1.5';
+        box.innerHTML = `
+          <div class="font-black text-sky-900">❌ 轉換失敗！pNE 依然堅持做「後腦」！</div>
+          <p class="text-xs sm:text-sm text-slate-700">
+            把第 2 天的 <code class="font-mono font-bold">Sox2+ Gbx2+</code> 後部祖細胞放進前腦/中腦培養基，它們也<strong>拒絕變成前腦或中腦</strong>，依然繼續執行後腦發育程式！
+          </p>
+        `;
+      } else {
+        box.className = 'p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-sm space-y-1.5';
+        box.innerHTML = `
+          <div class="font-black text-emerald-900">✨ 共培養結果：各自獨立分化，不受「群體效應」干擾！</div>
+          <p class="text-xs sm:text-sm text-slate-700">
+            把發螢光的後部祖細胞 (pNE) 和沒發光的前部祖細胞 (aNE) 混在同一個培養皿裡當鄰居，發光細胞依然只變成後腦，未發光細胞依然只變成前/中腦——<strong>徹底排除「群體效應 (community effect)」假說</strong>！
+          </p>
+        `;
+      }
+    }
+
+    function scanAtacSeq(track) {
+      const btnAne = document.getElementById('atac-btn-ane');
+      const btnPne = document.getElementById('atac-btn-pne');
+      const box = document.getElementById('atac-tracks-box');
+
+      if (track === 'ane') {
+        btnAne.className = 'flex-1 py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-orange-500 text-white';
+        btnPne.className = 'flex-1 py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 text-slate-300 hover:bg-slate-700';
+
+        box.innerHTML = `
+          <div class="p-3 rounded-lg bg-orange-950/60 border border-orange-500/50">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-orange-300 font-bold">🔓 OTX2 前腦調控元件區</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">染色質開放 (OPEN)</span>
+            </div>
+            <div class="mt-2 h-3 bg-slate-800 rounded-full overflow-hidden flex items-center px-1">
+              <div class="h-1.5 w-4/5 bg-gradient-to-r from-orange-400 to-amber-300 rounded-full"></div>
+            </div>
+            <p class="text-[11px] text-slate-300 mt-1.5">轉錄因子可以輕鬆結合，啟動前腦與中腦基因！</p>
+          </div>
+
+          <div class="p-3 rounded-lg bg-slate-900 border border-slate-700">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-400 font-bold">🔒 HOX / HNF1B / MAFB 後腦基因區</span>
+              <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">緊密上鎖 (CLOSED)</span>
+            </div>
+            <div class="mt-2 h-3 bg-slate-800 rounded-full overflow-hidden flex items-center px-1">
+              <div class="h-1.5 w-1/12 bg-rose-500 rounded-full"></div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1.5">DNA 緊緊捲起上鎖，所以就算給後腦訊號也讀不到這些基因！</p>
+          </div>
+        `;
+      } else {
+        btnPne.className = 'flex-1 py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-sky-600 text-white';
+        btnAne.className = 'flex-1 py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 text-slate-300 hover:bg-slate-700';
+
+        box.innerHTML = `
+          <div class="p-3 rounded-lg bg-slate-900 border border-slate-700">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-slate-400 font-bold">🔒 OTX2 前腦調控元件區</span>
+              <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">緊密上鎖 (CLOSED)</span>
+            </div>
+            <div class="mt-2 h-3 bg-slate-800 rounded-full overflow-hidden flex items-center px-1">
+              <div class="h-1.5 w-1/12 bg-rose-500 rounded-full"></div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1.5">前腦基因區域已被鎖死，永遠不會變成大腦皮質。</p>
+          </div>
+
+          <div class="p-3 rounded-lg bg-sky-950/60 border border-sky-500/50">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-sky-300 font-bold">🔓 HOX / HNF1B / MAFB & FGF/RA 反應元件</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">染色質開放 (OPEN)</span>
+            </div>
+            <div class="mt-2 h-3 bg-slate-800 rounded-full overflow-hidden flex items-center px-1">
+              <div class="h-1.5 w-11/12 bg-gradient-to-r from-sky-400 to-cyan-300 rounded-full"></div>
+            </div>
+            <p class="text-[11px] text-slate-300 mt-1.5">後腦關鍵轉錄因子結合基序（motif）高度富集開放，專心建造腦幹！</p>
+          </div>
+        `;
+      }
+    }
+
+    // --- 實驗台 C1：小鼠胚胎時光追蹤器 ---
+    const mouseStages = [
+      {
+        title: '胚胎第 7.0 – 7.5 天（E7.0 / E7.5 · 原腸胚形成期）',
+        desc: '利用多重原位雜交與單細胞 RNA 定序 (scRNA-seq) 檢視 Sox2+ 神經外胚層，並在此時注射短效他莫昔芬代謝物 4OHT（標記視窗約 12 小時），替 Gbx2-CreER; ROSA26-tdTomato 小鼠的後部祖細胞標上紅色螢光！'
+      },
+      {
+        title: '胚胎第 8.5 天（E8.5 · 神經板與早期神經褶形成）',
+        desc: '神經系統開始摺疊成形！紅色標記的 Gbx2+ 後代安分地待在胚胎後腦區域，與前方表現 Otx2+ 的前部區域壁壘分明。'
+      },
+      {
+        title: '胚胎第 9.5 天（E9.5 · 腦泡分化期）',
+        desc: '前腦、中腦與後腦菱腦節（rhombomeres）輪廓出現，紅色螢光細胞依然嚴格守在後腦邊界內，沒有越過中腦邊界。'
+      },
+      {
+        title: '胚胎第 11.5 天（E11.5 · 器官快速發育期）',
+        desc: '大腦皮質與腦幹結構迅速成長，追蹤結果顯示早期標記的 Gbx2+ 祖細胞家族持續專注建構後腦結構。'
+      },
+      {
+        title: '胚胎第 18.5 天（E18.5 · 出生前發育成熟）',
+        desc: '🎯 最終驗證：在 E7.5 標記的 Gbx2+ 後部祖細胞，追蹤至 E18.5 時其後代「幾乎完全侷限於後腦」，完全沒有進入 Otx2+ 的前腦或中腦！'
+      }
+    ];
+
+    function updateMouseStage(val) {
+      const idx = parseInt(val, 10);
+      const st = mouseStages[idx];
+      const box = document.getElementById('mouse-stage-info');
+      box.innerHTML = `
+        <div class="font-black text-sky-950">${st.title}</div>
+        <p class="text-slate-700 mt-1 leading-relaxed">${st.desc}</p>
+      `;
+    }
+
+    // --- 實驗台 C2：膜片鉗電生理示波器 ---
+    let oscCanvas, oscCtx;
+    let oscData = [];
+    let spikeQueue = [];
+    let oscPhase = 0;
+
+    function initOscilloscope() {
+      oscCanvas = document.getElementById('oscilloscope-canvas');
+      if (!oscCanvas) return;
+      oscCtx = oscCanvas.getContext('2d');
+      resizeOscilloscope();
+      window.addEventListener('resize', resizeOscilloscope);
+      requestAnimationFrame(animateOscilloscope);
+    }
+
+    function resizeOscilloscope() {
+      if (!oscCanvas) return;
+      const rect = oscCanvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        oscCanvas.width = rect.width;
+        oscCanvas.height = rect.height;
+        const len = Math.floor(oscCanvas.width / 2);
+        oscData = new Array(len).fill(-65);
+      }
+    }
+
+    function triggerActionPotential() {
+      // 加入一串誘發性動作電位脈衝序列 (+30mV 尖峰 -> -75mV 過極化 -> 回到 -65mV)
+      const burst = [
+        -60, -45, 10, 32, 15, -30, -76, -72, -67, -65,
+        -58, -35, 22, 30, 5, -40, -75, -70, -66, -65,
+        -55, -20, 28, 25, -10, -55, -74, -69, -65
+      ];
+      spikeQueue.push(...burst);
+
+      const badge = document.getElementById('spike-badge');
+      if (badge) {
+        badge.classList.remove('hidden');
+        setTimeout(() => badge.classList.add('hidden'), 1400);
+      }
+
+      // 嘗試播放柔和電子脈衝音（Web Audio API，無外部音檔）
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const actx = new AudioCtx();
+          const osc = actx.createOscillator();
+          const gain = actx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, actx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, actx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.06, actx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(actx.destination);
+          osc.start();
+          osc.stop(actx.currentTime + 0.17);
+        }
+      } catch (e) {
+        // 忽略音訊權限限制
+      }
+    }
+
+    function animateOscilloscope() {
+      if (oscCtx && oscCanvas.width > 0) {
+        oscPhase += 1;
+        let nextVal = -65 + (Math.random() - 0.5) * 2.5;
+
+        // 偶爾出現自發性微弱動作電位
+        if (spikeQueue.length > 0) {
+          nextVal = spikeQueue.shift();
+        } else if (oscPhase % 160 === 0) {
+          spikeQueue.push(-55, -25, 18, -10, -72, -67, -65);
+        }
+
+        oscData.push(nextVal);
+        if (oscData.length > Math.floor(oscCanvas.width / 2)) {
+          oscData.shift();
+        }
+
+        const w = oscCanvas.width;
+        const h = oscCanvas.height;
+        oscCtx.clearRect(0, 0, w, h);
+
+        // 背景網格線
+        oscCtx.strokeStyle = 'rgba(34, 211, 238, 0.12)';
+        oscCtx.lineWidth = 1;
+        for (let x = 0; x < w; x += 25) {
+          oscCtx.beginPath();
+          oscCtx.moveTo(x, 0);
+          oscCtx.lineTo(x, h);
+          oscCtx.stroke();
+        }
+        for (let y = 0; y < h; y += 25) {
+          oscCtx.beginPath();
+          oscCtx.moveTo(0, y);
+          oscCtx.lineTo(w, y);
+          oscCtx.stroke();
+        }
+
+        // 繪製電壓波形 (-85mV 到底部, +40mV 到頂部)
+        oscCtx.strokeStyle = '#22D3EE';
+        oscCtx.lineWidth = 2.2;
+        oscCtx.beginPath();
+        for (let i = 0; i < oscData.length; i++) {
+          const x = i * 2;
+          const norm = (oscData[i] - (-85)) / (45 - (-85));
+          const y = h - norm * (h - 24) - 10;
+          if (i === 0) oscCtx.moveTo(x, y);
+          else oscCtx.lineTo(x, y);
+        }
+        oscCtx.stroke();
+      }
+      requestAnimationFrame(animateOscilloscope);
+    }
+
+    // --- 實驗台 D：5.5 億年演化時光機 ---
+    const speciesData = [
+      {
+        emoji: '🪼',
+        name: '水母（刺絲胞動物）',
+        time: '約 6–7 億年前與人類祖先分家',
+        role: '最古老的神經網絡起源線索',
+        desc: '水母沒有集中的大腦，只有網狀神經系統，但科學家在它們體內就已經能追蹤到控制不同身體區域的古老基因程式，為研究神經系統雙重起源提供最早的演化起點。',
+        geneNote: '6–7 億年前分化起點：建立神經發育轉錄因子比較基準。'
+      },
+      {
+        emoji: '🪱',
+        name: '半索動物：橡子蟲（Saccoglossus kowalevskii）',
+        time: '約 5.5 億年前與脊椎動物分家',
+        role: '史丹佛大學霍普金斯海洋站（Christopher J. Lowe 團隊）核心研究物種',
+        desc: '橡子蟲住在海底泥沙裡，長得像蠕蟲，沒有像人類一樣的大腦，但牠的身體前端表現 Otx2、後方表現 Gbx2，兩個基因區域互不重疊！這證明在「大腦出現之前」，這套「前 vs. 後」的雙軌基因藍圖就已經存在了！',
+        geneNote: '關鍵證據：互斥的 Otx2（前）與 Gbx2（後）外胚層分區在 5.5 億年前就已確立！'
+      },
+      {
+        emoji: '🐟',
+        name: '斑馬魚（Zebrafish）',
+        time: '早期脊椎動物（硬骨魚類）',
+        role: '水生脊椎動物原腸胚比對',
+        desc: '在脊椎動物演化早期，原本分開的兩套神經系統藍圖被一起收進頭部的神經管裡，斑馬魚胚胎同樣展現出前部 Otx2 與後部 Gbx2 嚴格分家的平行發育模式。',
+        geneNote: '保守性驗證：斑馬魚原腸胚期同樣呈現 aNE 與 pNE 平行分區。'
+      },
+      {
+        emoji: '🐣',
+        name: '雞胚胎（Chicken）',
+        time: '鳥類脊椎動物',
+        role: '加州理工學院（Marianne E. Bronner 團隊）比較胚胎學實驗',
+        desc: '透過鳥類早期胚胎實驗，科學家確認在羊膜動物（爬蟲類、鳥類與哺乳類的共同祖先）中，前部與後部神經外胚層依然各自獨立發育，互不跨越邊界。',
+        geneNote: '跨綱驗證：禽類胚胎進一步證實雙軌祖細胞的演化穩定性。'
+      },
+      {
+        emoji: '🐭',
+        name: '小鼠（Mouse）',
+        time: '哺乳類模式動物',
+        role: '活體譜系追蹤（Gbx2-CreER 與 Confetti 實驗主角）',
+        desc: '在小鼠 E7.5 原腸胚期進行的活體追蹤與單細胞克隆分析（約 96% 單側歸屬），直接證明哺乳動物的大腦在活體內就是由兩群獨立祖細胞拼組而成的。',
+        geneNote: '活體定量鐵證：E7.5 標記的 Gbx2+ 細胞至 E18.5 幾乎 100% 留在後腦。'
+      },
+      {
+        emoji: '🐒',
+        name: '獼猴（Macaque）',
+        time: '非人靈長類',
+        role: '靈長類早期原腸胚基因表現圖譜比對',
+        desc: '在與人類親緣關係極近的獼猴原腸胚中，同樣觀察到互斥的 Otx2 與 Gbx2 分區，連結了模式動物與人類胚胎之間的演化橋樑。',
+        geneNote: '靈長類橋樑：證實靈長類胚胎遵循相同的雙軌平行法則。'
+      },
+      {
+        emoji: '🧒',
+        name: '人類（Homo sapiens）',
+        time: '現代人類 · 結構合一・起源雙軌',
+        role: '人類多能幹細胞（hPSCs）體外重建驗證',
+        desc: '演化在 5.5 億年間將兩個原本獨立的古老神經系統在空間上推擠並「拼接在同一個顱腔內」——前部的 aNE 發展出高度發達的大腦皮質（思考與意識），後部的 pNE 則建構出穩固的後腦腦幹（呼吸與心跳），成為「結構合一、起源雙軌」的奇蹟器官！',
+        geneNote: '最終結論：人類大腦是兩個在演化與發育起源上獨立的器官模組拼接而成！'
+      }
+    ];
+
+    function selectSpecies(idx) {
+      document.querySelectorAll('.sp-btn').forEach((btn, i) => {
+        if (i === idx) {
+          btn.className = 'sp-btn p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-center transition shadow-xs';
+        } else {
+          btn.className = 'sp-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-center transition';
+        }
+      });
+
+      const sp = speciesData[idx];
+      const card = document.getElementById('species-detail-card');
+      card.innerHTML = `
+        <div class="lg:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+          <div class="text-6xl mb-2">${sp.emoji}</div>
+          <div class="font-black text-slate-900 text-base">${sp.name}</div>
+          <div class="text-xs font-bold text-emerald-700 mt-1">${sp.time}</div>
+          <div class="mt-3 w-full flex rounded-xl overflow-hidden border border-slate-300 text-xs font-mono font-bold">
+            <div class="w-1/2 bg-orange-500 text-white py-2">Otx2 (前部)</div>
+            <div class="w-1/2 bg-sky-600 text-white py-2">Gbx2 (後部)</div>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1.5">互斥邊界高度保守</div>
+        </div>
+        <div class="lg:col-span-8 space-y-3">
+          <span class="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900">${sp.role}</span>
+          <p class="text-sm sm:text-base text-slate-800 leading-relaxed">${sp.desc}</p>
+          <div class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs">
+            🧬 ${sp.geneNote}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. 第四站互動：證據配對與認證卡生成
+    // =========================================================================
+    const matchedConclusions = new Set();
+
+    function checkConclusionMatch(num) {
+      const select = document.getElementById(`match-select-${num}`);
+      const fb = document.getElementById(`match-feedback-${num}`);
+      fb.classList.remove('hidden');
+
+      if (select.value === 'correct') {
+        matchedConclusions.add(num);
+        fb.className = 'mt-2 text-xs font-bold text-emerald-700 bg-emerald-50 p-2 rounded-lg border border-emerald-300';
+        fb.textContent = '✅ 配對完全正確！證據與論證結論完美吻合！';
+        select.classList.remove('border-slate-300', 'border-rose-400');
+        select.classList.add('border-emerald-500', 'bg-emerald-50');
+      } else if (select.value === '') {
+        matchedConclusions.delete(num);
+        fb.classList.add('hidden');
+      } else {
+        matchedConclusions.delete(num);
+        fb.className = 'mt-2 text-xs font-bold text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-300';
+        fb.textContent = '❌ 這個數據是支持另一個結論的喔，再想想看！';
+        select.classList.remove('border-emerald-500');
+        select.classList.add('border-rose-400');
+      }
+
+      document.getElementById('conclusion-match-count').textContent = matchedConclusions.size;
+      if (matchedConclusions.size === 3) {
+        showToast('🎉 太棒了！你已完成全部三大論證結論的證據配對！', 'success');
+      }
+    }
+
+    function generateCertificate() {
+      const nameInput = document.getElementById('student-name-input').value.trim();
+      const studentName = nameInput || '小小神經科學家';
+      const out = document.getElementById('cert-output');
+
+      out.classList.remove('hidden');
+      out.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-2">
+          <div class="font-black text-emerald-900 text-base">🏅 小小神經科學家知識生產認證書</div>
+          <span class="text-xs font-mono text-slate-500">Nature Neuroscience (2026) 探究任務</span>
+        </div>
+        <p class="text-sm text-slate-800">
+          茲認證 <strong>${escapeHtml(studentName)}</strong> 已完成《<em>Two parallel neural ectoderm progenitors contribute to the developing brain</em>》全套實驗分析，成功產出以下三大科學結論：
+        </p>
+        <ul class="text-xs text-slate-700 list-disc pl-5 space-y-1">
+          <li><strong>體內譜系隔離：</strong>小鼠 Gbx2 追蹤至 E18.5 侷限後腦，單細胞 Confetti 克隆約 96% 單側歸屬。</li>
+          <li><strong>功能性後腦培養：</strong>透過抑制 BMP/TGF-β/WNT 並協同激活 FGF+RA，首度養出會產生動作電位的人類 r5/r6 後腦運動神經元。</li>
+          <li><strong>演化雙軌拼接：</strong>互斥的 Otx2 與 Gbx2 分區跨越 5.5 億年高度保守，證實人類大腦是「結構合一、起源雙軌」的複合器官。</li>
+        </ul>
+      `;
+      showToast(`🎓 已為「${studentName}」簽發小小神經科學家認證卡！`, 'success');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // 6. 第五站互動：未來醫療任務中心
+    // =========================================================================
+    function solveMission(missionId, choice) {
+      const fb = document.getElementById(`mission-feedback-${missionId}`);
+      const status = document.getElementById(`mission-status-${missionId}`);
+      fb.classList.remove('hidden');
+
+      const explanations = {
+        1: '✅ 任務成功！因為後腦來自獨立的「後部神經外胚層 (pNE)」路徑，走對這條路才能首次在體外養出有功能的活體人類 r5/r6 運動神經元，幫助漸凍症 (ALS) 與 SMA 患者篩選保護吞咽與呼吸神經元的新藥！',
+        2: '✅ 任務成功！DIPG 發生在橋腦（屬於後腦），只有用同樣來自 pNE 路徑的「後腦／橋腦發育起源細胞」當作對照組，才能精準找出癌細胞變異的關鍵靶點！',
+        3: '✅ 任務成功！既然前後腦從 Day 2 就走上互不相交的平行軌道，從源頭精準調控訊號配方，就能確保移植給帕金森氏症（中腦 EN1+）或腦幹損傷患者的是 100% 純淨的目標腦區細胞！'
+      };
+
+      if (choice === 'correct') {
+        fb.className = 'p-3.5 rounded-xl bg-emerald-100 border border-emerald-400 text-emerald-950 text-xs sm:text-sm font-bold';
+        fb.textContent = explanations[missionId];
+        status.textContent = '狀態：✅ 任務達成！';
+        status.className = 'text-xs font-black text-emerald-700';
+        showToast(`🏥 醫療任務 0${missionId} 達成！`, 'success');
+      } else {
+        fb.className = 'p-3.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs sm:text-sm font-bold';
+        fb.textContent = '❌ 這個策略會走錯譜系軌道喔！回想一下 aNE 與 pNE 在第 2 天就已經各自鎖定命運，再選一次！';
+        status.textContent = '狀態：⚠️ 請重新評估策略';
+        status.className = 'text-xs font-black text-rose-600';
+      }
+    }
+
+    // =========================================================================
+    // 7. 第六站互動：複製標準學術引用格式 (使用 execCommand)
+    // =========================================================================
+    function copyCitation() {
+      const text = document.getElementById('citation-text').innerText.trim();
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 已複製《Nature Neuroscience》標準引用格式到剪貼簿！', 'success');
+      } catch (err) {
+        showToast('⚠️ 複製失敗，請手動選取文字複製', 'warn');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 8. 頁面載入初始化
+    // =========================================================================
+    window.onload = function () {
+      toggleBrainModel('new');
+      runStemRecipe('ane');
+      scanAtacSeq('ane');
+      updateMouseStage(0);
+      selectSpecies(1); // 預設展示具有 5.5 億年關鍵演化意義的「橡子蟲」
+      initOscilloscope();
+    };
+  </script>
+</body>
+</html>
